@@ -1131,7 +1131,7 @@ def fig_reliability():
     ax.axvline(xt, color=AXIS, lw=0.9, ls=(0, (4, 2)))
     ax.axhline(yt, color=AXIS, lw=0.9, ls=(0, (4, 2)))
     quad = ((1.0, 1.3e-5, "BUKTI TIPIS · skor tinggi, flow yang diuji sedikit", "#8a5a00", "left", "top"),
-            (1.6e6, 1.3e-5, "ANDAL · banyak flow, tetap dikenali di BS lain", "#006c10", "right", "top"),
+            (1.6e6, 1.3e-5, "BERTAHAN · banyak flow, tetap dikenali di BS lain", "#006c10", "right", "top"),
             (1.6e6, 3.4, "RAPUH LINTAS LOKASI · banyak flow, gagal saat lokasi berganti", CRIT, "right", "bottom"),
             (1.0, 3.4, "TAK TERUJI · flow sedikit dan gagal", INK2, "left", "bottom"))
     for x, y, t, c, ha, va in quad:
@@ -1153,7 +1153,7 @@ def fig_reliability():
     ax.set_xticks([1, 10, 100, 1e3, 1e4, 1e5, 1e6], ["1", "10", "100", "1.000", "10.000", "100.000", "1 juta"])
     ax.minorticks_off()
     ax.grid(False)
-    ax.set_xlabel("jumlah flow 5-tuple unik (BS1 + BS2), skala log: keragaman bukti")
+    ax.set_xlabel("jumlah flow 5-tuple unik (BS1 + BS2), skala log; bukan jumlah sesi")
     ax.set_ylabel("1 − recall terburuk lintas BS")
     save(fig, name)
 
@@ -1164,9 +1164,10 @@ def fig_scorecard():
     if not RS.AVAILABLE:
         return placeholder(name, "Kerangka audit lima lapis", ["Menunggu hasil Kaggle."])
     m = RS.mean
-    per_h = AD.BENIGN_PER_HOUR
+    import readiness as RD
+    per_h = RD.FLOWS_PER_HOUR[1]   # flow Benign per jam di BS1 (BS uji arah BS2→BS1)
     a_acc = m("A", "F2", "P1", "xgb", "9c", "acc")
-    f2b, f3b = m("B", "F2", "P3b", "xgb", "bin", "fpr"), m("B", "F3", "P3b", "xgb", "bin", "fpr")
+    f2b, f3b = m("B", "F2", "P3b", "xgb", "bin", "flow_fpr"), m("B", "F3", "P3b", "xgb", "bin", "flow_fpr")
     L = [(VIOLET, "Posisi record", "Apakah kolom pembukuan (Seq, Offset) membawa informasi label?", "E1",
           f"Dua kolom pembukuan saja memberi akurasi {RS.pct(m('A', 'F0', 'P1', 'dt', '9c', 'acc'))} (9 kelas), "
           f"di atas batas 76,85% yang dapat dicapai 46 fitur trafik.", "Didukung", GOOD),
@@ -1175,18 +1176,19 @@ def fig_scorecard():
           f"({RS.num(a_acc / AD.CEILING[('A', '9 kelas')][0] * 10000, 1)}% dari batas); FPR "
           f"{RS.pct(m('A', 'F2', 'P1', 'xgb', '9c', 'fpr'))} turun ke {RS.pct(m('B', 'F2', 'P1', 'xgb', '9c', 'fpr'))}.",
           "Didukung", GOOD),
-         (AQUA, "Unit evaluasi", "Apakah skor naik karena potongan flow yang sama ada di latih dan tes?", "E3",
-          f"Tanpa ICMP, macro-F1 hanya bergeser {RS.f4(m('B', 'F2', 'P1', 'xgb', '9c', 'macro_f1_noICMP'))} → "
-          f"{RS.f4(m('B', 'F2', 'P2flow', 'xgb', '9c', 'macro_f1_noICMP'))}. ICMP Flood (2 flow) recall 0% saat "
-          "flow-nya tidak pernah dilatih.", "Sebagian", WARN),
+         (AQUA, "Unit evaluasi", "Apakah skor naik karena potongan yang sama ada di latih dan tes?", "E3",
+          f"Per flow hampir tak berubah (tanpa ICMP {RS.f4(m('B', 'F2', 'P1', 'xgb', '9c', 'macro_f1_noICMP'))} → "
+          f"{RS.f4(m('B', 'F2', 'P2flow', 'xgb', '9c', 'macro_f1_noICMP'))}), tetapi flow lebih halus dari sesi; "
+          "hanya uji antar-BS yang memisahkan sesi.", "Sebagian", WARN),
          (YELLOW, "Lokasi & TTL", "Apakah model tetap bekerja di base station lain?", "E4, E5\nE10",
           f"XGBoost {RS.f4(m('B', 'F2', 'P3a', 'xgb', '9c', 'macro_f1'))} vs "
-          f"{RS.f4(m('B', 'F2', 'P3b', 'xgb', '9c', 'macro_f1'))}; SYN Flood terdeteksi "
+          f"{RS.f4(m('B', 'F2', 'P3b', 'xgb', '9c', 'macro_f1'))} (per flow "
+          f"{RS.f4(m('B', 'F2', 'P3b', 'xgb', '9c', 'flow_macro_f1'))}); SYN Flood terdeteksi "
           f"{RS.pct(m('B', 'F2', 'P3b', 'xgb', 'bin', 'det_SYNFlood'))} → "
           f"{RS.pct(m('B', 'F3', 'P3b', 'xgb', 'bin', 'det_SYNFlood'))} tanpa TTL/hop.", "Didukung", GOOD),
          (BLUE, "Dampak operasional", "Berapa beban alarm palsu dan serangan lolos bagi analis?", "E5\n+ Pers.",
-          f"FPR {RS.pct(f2b)} ≈ {RS.num(f2b * per_h, 0)} alarm palsu/jam sambil meloloskan 2.871 SYN Flood; tanpa "
-          f"TTL/hop {RS.pct(f3b)} ≈ {RS.num(f3b * per_h, 0)} alarm/jam.", "Terukur", GOOD)]
+          f"Alarm palsu per flow ≈ {RS.num(f2b * per_h, 1)}/jam sambil meloloskan 2.871 SYN Flood; tanpa TTL/hop "
+          f"≈ {RS.num(f3b * per_h, 1)}/jam dan hanya 2 yang lolos.", "Terukur", GOOD)]
     fig, ax = canvas(W, 4.0, 13, 8.0)
     hy = 7.62
     for x, t, ha in ((0.25, "Lapis", "left"), (2.75, "Pertanyaan audit", "left"), (6.15, "Uji", "center"),
@@ -1218,8 +1220,9 @@ def fig_scorecard():
 
 def fig_alarms():
     """Menerjemahkan FPR menjadi alarm palsu per jam."""
+    import readiness as RD
     fpr = np.logspace(-5, -0.3, 200)
-    per_h = AD.BENIGN_PER_HOUR
+    per_h = RD.FLOWS_PER_HOUR[1]   # flow Benign per jam di BS1
     fig, ax = plt.subplots(figsize=(W, 2.6))
     ax.plot(fpr * 100, fpr * per_h, color=BLUE, lw=2)
     for f, lab in ((0.0001, "0,01%"), (0.001, "0,1%"), (0.01, "1%"), (0.1, "10%")):
@@ -1229,12 +1232,12 @@ def fig_alarms():
                     textcoords="offset points", fontsize=6.6)
     ax.axhspan(0.01, 1, color=GOOD, alpha=0.08)
     ax.axhspan(100, 1e5, color=CRIT, alpha=0.06)
-    ax.text(0.0013, 0.06, "≤ 1 alarm palsu/jam: masih bisa diperiksa manual", fontsize=6.6, color="#006c10")
-    ax.text(0.0013, 1.2e4, "≥ 100 alarm palsu/jam: risiko kelelahan alarm", fontsize=6.6, color=CRIT)
+    ax.text(0.0013, 0.015, "≤ 1 alarm palsu/jam (batas ilustratif)", fontsize=6.6, color="#006c10")
+    ax.text(0.0013, 1.2e4, "≥ 100 alarm palsu/jam (batas ilustratif)", fontsize=6.6, color=CRIT)
     if RS.AVAILABLE:
         for cfg, lab, c in ((("B", "F2", "P3b", "xgb", "bin"), "biner F2, BS2→BS1", ORANGE),
                             (("B", "F3", "P3b", "xgb", "bin"), "biner F3, BS2→BS1", AQUA)):
-            v = RS.mean(*cfg, "fpr")
+            v = RS.mean(*cfg, "flow_fpr")
             if v:
                 ax.scatter([v * 100], [v * per_h], s=55, marker="D", color=c, zorder=4, label=lab)
         if ax.get_legend_handles_labels()[0]:
@@ -1247,8 +1250,8 @@ def fig_alarms():
     yt = [0.01, 0.1, 1, 10, 100, 1000, 10000]
     ax.set_yticks(yt, ["0,01", "0,1", "1", "10", "100", "1.000", "10.000"])
     ax.minorticks_off()
-    ax.set_xlabel("FPR per record (%)")
-    ax.set_ylabel("alarm palsu per jam")
+    ax.set_xlabel("FPR per flow (%)")
+    ax.set_ylabel("alarm palsu per jam di BS1")
     save(fig, "fig_alarms")
 
 
@@ -1276,8 +1279,8 @@ def fig_twostage():
     if RS.AVAILABLE:  # bukti terukur tiap tahap (uji terpisah; pipeline gabungan belum diuji)
         b3, b2 = ("B", "F3", "P3b", "xgb", "bin"), ("B", "F2", "P3b", "xgb", "bin")
         s1 = (f"Bukti tahap 1 (latih BS2, uji BS1): SYN Flood terdeteksi {RS.pct(RS.mean(*b2, 'det_SYNFlood'))} "
-              f"→ {RS.pct(RS.mean(*b3, 'det_SYNFlood'))}; FPR {RS.pct(RS.mean(*b2, 'fpr'))} → "
-              f"{RS.pct(RS.mean(*b3, 'fpr'))}")
+              f"→ {RS.pct(RS.mean(*b3, 'det_SYNFlood'))}; FPR per flow {RS.pct(RS.mean(*b2, 'flow_fpr'), 3)} → "
+              f"{RS.pct(RS.mean(*b3, 'flow_fpr'), 3)}")
         c2, c3 = ("B", "F2", "P3a", "xgb", "9c"), ("B", "F3", "P3a", "xgb", "9c")
         s2 = (f"Bukti tahap 2 (latih BS1, uji BS2): recall UDP Scan {RS.pct(RS.mean(*c2, 'rec_UDPScan'))} "
               f"dengan TTL, {RS.pct(RS.mean(*c3, 'rec_UDPScan'))} tanpa TTL")
@@ -1293,7 +1296,7 @@ def fig_checklist():
     steps = [("1", "Verifikasi berkas", "Cocokkan SHA-256 dengan repositori resmi."),
              ("2", "Audit label", "Cari paket yang sama di lebih dari satu titik capture."),
              ("3", "Buang penanda", "Seq, Offset, Rank, IdleTime, IP, dan port bukan fitur."),
-             ("4", "Bagi per flow", "Kelompokkan record per flow 5-tuple, bukan per baris."),
+             ("4", "Bagi per sesi", "Pisahkan sesi atau titik capture; flow 5-tuple saja belum cukup."),
              ("5", "Uji lintas lokasi", "Latih di satu BS, uji di BS lain, dua arah."),
              ("6", "Laporkan per kelas", "Recall tiap serangan, FPR, dan alarm palsu per jam.")]
     fig, ax = canvas(W, 2.2, 12, 4.2)
@@ -1314,6 +1317,339 @@ def fig_checklist():
     save(fig, "fig_checklist")
 
 
+# ======================================================== tambahan v2: abstrak grafis, konsep, NIDD Gate
+# Token status dari docs/prototype/04_DESIGN_BRIEF.md §3.1 (dipakai gambar NIDD Gate supaya sama dengan prototype)
+ST = {"pass": ("#2a9a5a", "#e4f4ea", "#177340", "✓", "Lolos"),
+      "warn": ("#e39a12", "#fdf3da", "#855a00", "!", "Waspada"),
+      "fail": ("#d8402a", "#fcebe7", "#a52c1b", "✕", "Gagal"),
+      "na": ("#7d8088", "#efedea", "#55565b", "–", "N/A")}
+VERDICT = {"ready": ("pass", "Siap"), "validate": ("warn", "Validasi dulu"), "not_ready": ("fail", "Tidak siap")}
+LEAK = "#7c4ddb"
+SIGNAL = "#0b7285"
+GROUND = "#f5f4f1"
+
+
+def pill(ax, x, y, w, h, text, fc, color, size=6.5, weight="bold", ec="none", lw=0.8, z=3):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={h / 2}", fc=fc, ec=ec, lw=lw,
+                                zorder=z))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size, weight=weight, color=color,
+            zorder=z + 1)
+
+
+def status_dot(ax, x, y, status, r=0.2):
+    full, soft, ink, sym, _ = ST[status]
+    ax.add_patch(Circle((x, y), r, fc=soft, ec=full, lw=1.1, zorder=3))
+    ax.text(x, y, sym, ha="center", va="center", fontsize=7, weight="bold", color=ink, family=SYM, zorder=4)
+
+
+def fig_abstract():
+    """Abstrak grafis: lapis demi lapis dari 99% yang dilaporkan sampai vonis kesiapan."""
+    import readiness as RD
+    m = RS.mean
+    acc_pos = m("A", "F0", "P1", "dt", "9c", "acc")
+    lab, cross = m("B", "F2", "P1", "xgb", "9c", "macro_f1"), m("B", "F2", "P3b", "xgb", "9c", "macro_f1")
+    syn2, syn3 = m("B", "F2", "P3b", "xgb", "bin", "det_SYNFlood"), m("B", "F3", "P3b", "xgb", "bin", "det_SYNFlood")
+    verdicts = [r["verdict"] for r in RD.table()]
+    fig, ax = canvas(W, 3.55, 13, 7.1)
+    ax.text(0.05, 6.85, "Apa yang sebenarnya diukur skor 99% pada 5G-NIDD?", fontsize=10.5, weight="bold", va="top")
+    ax.text(0.05, 6.33, "Audit forensik berkas resmi + 243 run eksperimen (Decision Tree, Random Forest, XGBoost), "
+            "dikupas satu lapis sumber skor setiap langkah", fontsize=6.8, color=INK2, va="top")
+    cards = [(NEUTRAL, "#4a4a4a", "DILAPORKAN", "99,48%", "akurasi multikelas,\npembagian acak\n(paper asli)"),
+             (LEAK, LEAK, "1 · BOCORAN POSISI", RS.pct(acc_pos), "akurasi dari Seq +\nOffset saja, tanpa\nfitur trafik"),
+             (RED, RED, "2 · LABEL SALAH", "76,85%", "batas akurasi data\nasli: 281.529 salinan\nberlabel Benign"),
+             (BLUE, BLUE, "3 · LABEL BERSIH", RS.f4(lab), "macro-F1 XGBoost,\nuji acak di lab"),
+             (ORANGE, ORANGE, "4 · PINDAH LOKASI", RS.f4(cross), "macro-F1 latih BS2,\nuji BS1; peringkat\nmodel terbalik"),
+             (YELLOW, "#9a6a00", "5 · JALAN PINTAS", RS.pct(syn2), f"deteksi SYN Flood\nXGBoost BS2→BS1;\n"
+              f"{RS.pct(syn3)} tanpa TTL")]
+    cw, gap, y0, ch = 1.95, 0.2, 2.35, 3.45
+    for i, (c, ink, head, big, sub) in enumerate(cards):
+        x = 0.05 + i * (cw + gap)
+        ax.add_patch(FancyBboxPatch((x, y0), cw, ch, boxstyle="round,pad=0,rounding_size=0.12", fc="#ffffff", ec=c,
+                                    lw=1.3, zorder=2))
+        ax.add_patch(FancyBboxPatch((x, y0 + ch - 0.62), cw, 0.62, boxstyle="round,pad=0,rounding_size=0.12", fc=c,
+                                    ec=c, lw=1.3, zorder=2))
+        ax.add_patch(Rectangle((x, y0 + ch - 0.62), cw, 0.3, fc=c, ec="none", zorder=2))
+        ax.text(x + cw / 2, y0 + ch - 0.31, head, ha="center", va="center", fontsize=5.6, weight="bold",
+                color="#0b0b0b" if c == YELLOW else "#ffffff", zorder=3)
+        ax.text(x + cw / 2, y0 + 1.95, big, ha="center", va="center", fontsize=13.5, weight="bold", color=ink,
+                zorder=3)
+        ax.text(x + cw / 2, y0 + 0.75, sub, ha="center", va="center", fontsize=5.9, color=INK2, zorder=3,
+                linespacing=1.3)
+        if i < len(cards) - 1:
+            arrow(ax, (x + cw + 0.02, y0 + 1.95), (x + cw + gap - 0.02, y0 + 1.95), color=INK2, lw=1.0, ms=7)
+    # pita vonis
+    ax.add_patch(FancyBboxPatch((0.05, 0.1), 12.9, 1.85, boxstyle="round,pad=0,rounding_size=0.12", fc=GROUND,
+                                ec="#ddd8cf", lw=0.8, zorder=1))
+    n_ready = verdicts.count("ready")
+    ax.text(0.35, 1.5, f"NIDD Gate: {n_ready} dari {len(verdicts)} konfigurasi lintas-BS berstatus Siap",
+            fontsize=7.8, weight="bold", va="center", zorder=3)
+    ax.text(0.35, 1.03, "Model yang dipindah ke base station baru harus divalidasi ulang di trafik setempat.",
+            fontsize=6.2, color=INK2, va="center", zorder=3)
+    for k, (t, c) in enumerate((("Pisahkan sesi saat uji", BLUE), ("Uji lintas BS, dua arah", ORANGE),
+                                ("Recall per serangan + alarm/jam", AQUA))):
+        pill(ax, 0.35 + k * 2.8, 0.3, 2.65 if k < 2 else 3.2, 0.4, t, "#ffffff", INK, size=5.1, ec=c, lw=1.0)
+    for k, (key, (st, word)) in enumerate(VERDICT.items()):
+        full, soft, ink, sym, _ = ST[st]
+        x = 9.4 + k * 1.2
+        ax.add_patch(FancyBboxPatch((x, 0.4), 1.12, 1.2, boxstyle="round,pad=0,rounding_size=0.1", fc=soft, ec=full,
+                                    lw=1.2, zorder=3))
+        ax.text(x + 0.56, 1.15, str(verdicts.count(key)), ha="center", va="center", fontsize=12, weight="bold",
+                color=ink, zorder=4)
+        ax.text(x + 0.56, 0.68, word, ha="center", va="center", fontsize=4.7, weight="bold", color=ink, zorder=4)
+    save(fig, "fig_abstract")
+
+
+def fig_shortcut():
+    """Ilustrasi konsep shortcut learning pada 5G-NIDD: aturan TTL yang benar di BS2, salah di BS1."""
+    m = RS.mean
+    det = m("B", "F2", "P3b", "xgb", "bin", "det_SYNFlood")
+    det3 = m("B", "F3", "P3b", "xgb", "bin", "det_SYNFlood")
+    n_syn = 4792
+    lolos = round((1 - det) * n_syn)
+    fig, ax = canvas(W, 2.75, 13, 5.5)
+    # panel kiri: dunia latih BS2
+    ax.add_patch(FancyBboxPatch((0.05, 0.3), 4.3, 4.85, boxstyle="round,pad=0,rounding_size=0.12", fc=PLANE,
+                                ec="#dddddd", lw=0.8))
+    ax.text(2.2, 4.8, "Dilatih di BS2", ha="center", fontsize=8, weight="bold")
+    ax.text(2.2, 4.38, "sebaran sTtl pada data latih", ha="center", fontsize=6.2, color=INK2)
+    rows = [("sTtl 63", "SYN Flood", 4929, ORANGE), ("sTtl 64 / 255", "hanya Benign", 15529, BLUE)]
+    for k, (lab, who, v, c) in enumerate(rows):
+        y = 3.3 - k * 1.25
+        ax.text(0.3, y + 0.42, lab, fontsize=6.6, weight="bold", va="center")
+        ax.add_patch(Rectangle((0.3, y - 0.2), 3.6 * v / 15529, 0.38, fc=c, ec="none"))
+        ax.text(0.3, y - 0.47, f"{idn(v)} record · {who}", fontsize=6, color=INK2, va="center")
+    ax.text(2.2, 0.62, "Di BS2, sTtl 64 tidak pernah muncul\npada serangan apa pun", ha="center", fontsize=6,
+            color=INK2, linespacing=1.3)
+    # aturan di tengah
+    box(ax, 4.85, 2.1, 3.2, 1.55, "Aturan yang\ndipelajari model:\n\"sTtl 64 → normal\"", fc="#f0eafd",
+        ec=LEAK, size=6.8, weight="bold", color="#5b33b0", ls=(0, (4, 2)), lw=1.2)
+    ax.text(6.45, 1.55, "benar di BS2, tetapi hanya\nciri lokasi, bukan perilaku", ha="center", fontsize=6,
+            color=INK2, linespacing=1.3)
+    arrow(ax, (4.38, 2.88), (4.82, 2.88), color=LEAK, lw=1.2)
+    arrow(ax, (8.08, 2.88), (8.6, 2.88), color=LEAK, lw=1.2)
+    # panel kanan: dunia uji BS1
+    ax.add_patch(FancyBboxPatch((8.65, 0.3), 4.3, 4.85, boxstyle="round,pad=0,rounding_size=0.12", fc=PLANE,
+                                ec="#dddddd", lw=0.8))
+    ax.text(10.8, 4.8, "Dipasang di BS1", ha="center", fontsize=8, weight="bold")
+    ax.text(10.8, 4.38, f"{idn(n_syn)} SYN Flood BS1 · XGBoost biner", ha="center", fontsize=6.2,
+            color=INK2)
+    cols, rws = 20, 6   # 120 ikon, satu ikon ≈ 40 record
+    n_bad = round(cols * rws * (1 - det))
+    for k in range(cols * rws):
+        cx = 8.95 + (k % cols) * 0.19
+        cy = 3.75 - (k // cols) * 0.27
+        bad = k < n_bad
+        ax.add_patch(Rectangle((cx, cy), 0.14, 0.2, fc=CRIT if bad else GOOD, ec="none", alpha=0.9 if bad else 0.75))
+    ax.text(8.95, 1.95, f"■ {idn(lolos)} lolos sebagai Benign\n   (= jumlah SYN Flood ber-sTtl 64/255)", fontsize=6.2, color=CRIT,
+            weight="bold", family=SYM)
+    ax.text(8.95, 1.2, f"■ {idn(n_syn - lolos)} terdeteksi ({RS.pct(det)})", fontsize=6.2, color="#177340",
+            weight="bold", family=SYM)
+    ax.text(10.8, 0.62, f"TTL/hop dibuang: {RS.pct(det3)} terdeteksi", ha="center", fontsize=6.3, weight="bold",
+            color=INK)
+    save(fig, "fig_shortcut")
+
+
+def fig_niddgate():
+    """NIDD Gate: alur keputusan lima gate (atas) dan arsitektur prototype (bawah)."""
+    fig, ax = canvas(W, 4.1, 13, 8.2)
+    ax.text(0.05, 8.0, "a  Mesin vonis", fontsize=8, weight="bold", va="top")
+    box(ax, 0.05, 5.15, 2.0, 2.15, "Konfigurasi\n\nmodel · fitur\nversi data\nBS latih → uji\ntarget", fc=GROUND,
+        ec="#cfc8bc", size=6.3)
+    gates = [("G1", "Bocoran\nposisi", "fitur tanpa\nSeq/Offset"), ("G2", "Integritas\nlabel", "data bersih\n(versi B)"),
+             ("G3", "Unit\nevaluasi", "skor baris −\nskor flow"), ("G4", "Pindah\nlokasi", "skor lab −\nskor BS baru"),
+             ("G5", "Jalan pintas\nTTL", "deteksi kelas\ndengan TTL")]
+    for i, (g, name, rule) in enumerate(gates):
+        x = 2.45 + i * 1.47
+        ax.add_patch(FancyBboxPatch((x, 5.15), 1.32, 2.15, boxstyle="round,pad=0,rounding_size=0.1", fc="#ffffff",
+                                    ec=SIGNAL, lw=1.0, zorder=2))
+        ax.text(x + 0.66, 6.95, g, ha="center", va="center", fontsize=7.5, weight="bold", color=SIGNAL, zorder=3)
+        ax.text(x + 0.66, 6.33, name, ha="center", va="center", fontsize=5.9, weight="bold", zorder=3,
+                linespacing=1.15)
+        ax.text(x + 0.66, 5.55, rule, ha="center", va="center", fontsize=5.1, color=INK2, zorder=3, linespacing=1.15)
+    arrow(ax, (2.07, 6.22), (2.43, 6.22))
+    arrow(ax, (9.79, 6.22), (10.15, 6.22))
+    ax.text(10.2, 7.25, "Aturan vonis", fontsize=6.4, weight="bold")
+    for k, (key, (st, word)) in enumerate(VERDICT.items()):
+        full, soft, ink, sym, _ = ST[st]
+        y = 6.5 - k * 0.62
+        pill(ax, 10.15, y, 1.45, 0.46, word, soft, ink, size=5.4, ec=full)
+    rules = ["tidak ada WARN/FAIL;\nsemua kelas ≥ 0,90", "ada WARN, kelas < 0,90,\natau alarm > anggaran",
+             "ada FAIL, kelas < 0,50,\natau alarm > 10× anggaran"]
+    for k, r in enumerate(rules):
+        ax.text(11.7, 6.73 - k * 0.62, r, fontsize=4.5, color=INK2, va="center", linespacing=1.1)
+    ax.text(0.05, 4.62, "ICMP Flood (1 flow per BS) selalu \"tidak cukup data\" dan tidak ikut aturan. Alarm palsu per "
+            "jam = FPR per flow × flow Benign per jam di BS uji; anggaran awal 10 alarm/jam.", fontsize=5.6,
+            color=INK2)
+    # arsitektur
+    ax.text(0.05, 4.05, "b  Arsitektur prototipe", fontsize=8, weight="bold", va="top")
+    ax.add_patch(FancyBboxPatch((0.05, 0.1), 5.0, 3.35, boxstyle="round,pad=0,rounding_size=0.1", fc=GROUND,
+                                ec="#ddd8cf", lw=0.7, ls=(0, (4, 2))))
+    ax.text(0.25, 3.15, "OFFLINE (sekali, laptop tim)", fontsize=5.6, weight="bold", color=INK2)
+    box(ax, 0.25, 1.75, 2.1, 1.1, "243 run Kaggle\n+ log audit\n+ berkas Etsin", fc="#ffffff", ec=AXIS, size=5.8)
+    box(ax, 2.75, 1.75, 2.1, 1.1, "Pipeline Python\nimpor hasil,\nlaju alarm, 8 model", fc="#ffffff", ec=AXIS, size=5.8)
+    box(ax, 1.5, 0.3, 2.1, 1.05, "nidd.db (read-only)\n+ model .joblib", fc="#eef5fd", ec=BLUE, size=5.8,
+        weight="bold")
+    arrow(ax, (2.37, 2.3), (2.73, 2.3))
+    arrow(ax, (3.8, 1.73), (3.2, 1.37))
+    ax.text(5.6, 3.15, "ONLINE", fontsize=5.6, weight="bold", color=INK2)
+    box(ax, 5.6, 1.75, 2.35, 1.1, "FastAPI · HF Spaces\nmesin vonis, replay,\ncek CSV unggahan", fc="#ffffff",
+        ec=SIGNAL, size=5.8, weight="bold")
+    box(ax, 5.6, 0.3, 2.35, 1.05, "app.db: triase alarm\n& sign-off\n(label Demo)", fc="#e9effc",
+        ec="#3b6fd4", size=5.5)
+    box(ax, 8.45, 1.75, 2.15, 1.1, "Next.js · Vercel\nlayar Kesiapan,\nBukti, Data Trust", fc="#ffffff", ec=SIGNAL, size=5.8,
+        weight="bold")
+    arrow(ax, (3.62, 0.82), (5.58, 2.05), rad=-0.15)
+    arrow(ax, (6.78, 1.73), (6.78, 1.37))
+    arrow(ax, (7.97, 2.3), (8.43, 2.3))
+    roles = [("Network Manager", "vonis & sign-off"), ("Security Analyst", "bukti 243 run"),
+             ("Operator NOC", "replay & triase alarm")]
+    for k, (r, d) in enumerate(roles):
+        y = 2.55 - k * 1.0
+        ax.add_patch(FancyBboxPatch((11.05, y), 1.9, 0.78, boxstyle="round,pad=0,rounding_size=0.1", fc=PLANE,
+                                    ec="#dddddd", lw=0.7))
+        ax.text(12.0, y + 0.52, r, ha="center", va="center", fontsize=5.6, weight="bold")
+        ax.text(12.0, y + 0.22, d, ha="center", va="center", fontsize=5.1, color=INK2)
+        arrow(ax, (10.62, 2.3), (11.03, y + 0.39), color=AXIS, lw=0.8, ms=6)
+    save(fig, "fig_niddgate")
+
+
+def fig_readiness():
+    """Matriks vonis NIDD Gate untuk 16 konfigurasi lintas base station (hasil Kaggle + aturan TRD §5)."""
+    import readiness as RD
+    rows = RD.table()
+    mname = {"dt": "Decision Tree", "rf": "Random Forest", "xgb": "XGBoost"}
+    fname = {"F1": "48 fitur (+Seq/Offset)", "F2": "46 fitur", "F3": "42 fitur (tanpa TTL/hop)",
+             "Fsrc": "14 fitur sisi sumber"}
+    n = len(rows)
+    rh = 0.5
+    H = n * rh + 1.35
+    fig, ax = canvas(W, H * 0.47, 13, H)
+    top = H - 0.95
+    heads = [(0.1, "Konfigurasi", "left"), (4.55, "Arah", "center"), (5.55, "G1", "center"), (6.15, "G2", "center"),
+             (6.75, "G3", "center"), (7.35, "G4", "center"), (7.95, "G5", "center"),
+             (9.45, "Deteksi terendah", "center"), (10.95, "Alarm/jam", "center"), (12.2, "Vonis", "center")]
+    for x, t, ha in heads:
+        ax.text(x, top + 0.5, t, ha=ha, va="center", fontsize=6.3, weight="bold", color=INK2)
+    for i, r in enumerate(rows):
+        y = top - i * rh
+        if i % 2 == 0:
+            ax.add_patch(Rectangle((0.0, y - rh * 2 + 0.02), 13, rh * 2 - 0.04, fc=PLANE, ec="none", zorder=0))
+            ax.text(0.1, y - rh * 0.55, mname[r["model"]], fontsize=6.3, va="center", weight="bold")
+            ax.text(0.1, y - rh * 1.45, f"{fname[r['feat']]} · data {r['data']}", fontsize=5.8, va="center",
+                    color=INK2)
+        ax.text(4.55, y - rh / 2, f"BS{r['train']}→BS{r['test']}", ha="center", va="center", fontsize=6)
+        for k, g in enumerate(("G1", "G2", "G3", "G4", "G5")):
+            status_dot(ax, 5.55 + k * 0.6, y - rh / 2, r["gates"][g], r=0.17)
+        wd = r["worst_det"]
+        st = "pass" if wd >= 0.9 else "warn" if wd >= 0.5 else "fail"
+        ax.text(9.45, y - rh / 2, f"{RS.PRETTY[r['worst']]} {RS.pct(wd, 1)}", ha="center", va="center",
+                fontsize=5.9, color=ST[st][2], weight="bold" if st != "pass" else "normal")
+        al = "-" if r["alarms"] is None else ("< 1" if r["alarms"] < 1 else RS.num(r["alarms"], 1))
+        ax.text(10.95, y - rh / 2, al, ha="center", va="center", fontsize=6)
+        vst, vword = VERDICT[r["verdict"]]
+        pill(ax, 11.55, y - rh / 2 - 0.17, 1.3, 0.34, vword, ST[vst][1], ST[vst][2], size=5.6, ec=ST[vst][0])
+    ly = 0.25
+    for k, s in enumerate(("pass", "warn", "fail", "na")):
+        status_dot(ax, 0.3 + k * 1.55, ly, s, r=0.14)
+        ax.text(0.52 + k * 1.55, ly, ST[s][4], va="center", fontsize=5.8, color=INK2)
+    ax.text(6.4, ly, "\"-\": laju alarm hanya dihitung untuk data B. N/A: tidak ada run pembagian acak.",
+            va="center", fontsize=5.5, color=INK2)
+    save(fig, "fig_readiness")
+
+
+def fig_niddgate_ui():
+    """Rancangan layar Kesiapan NIDD Gate, diisi angka nyata konfigurasi default (XGBoost, 46 fitur, BS2→BS1)."""
+    import readiness as RD
+    a = RD.assess("xgb", "F2", "B", 2)
+    cfg = ("B", "F2", "P3b", "xgb", "9c")
+    fig, ax = canvas(W, 4.3, 13, 8.6)
+    ax.add_patch(FancyBboxPatch((0.05, 0.05), 12.9, 8.45, boxstyle="round,pad=0,rounding_size=0.15", fc=GROUND,
+                                ec="#cfc8bc", lw=0.9))
+    ax.add_patch(Rectangle((0.05, 8.0), 12.9, 0.38, fc="#e9e5de", ec="none"))
+    for k, c in enumerate(("#ec6a5e", "#f4bf4f", "#61c554")):
+        ax.add_patch(Circle((0.35 + k * 0.28, 8.19), 0.08, fc=c, ec="none"))
+    ax.text(6.5, 8.19, "nidd-gate.vercel.app/?model=xgb&feat=F2&data=B&train=2&target=9c", ha="center",
+            va="center", fontsize=5, color=INK2)
+    # sidebar
+    ax.add_patch(Rectangle((0.05, 0.05), 2.2, 7.95, fc="#e9e5de", ec="none"))
+    ax.text(0.3, 7.55, "◆ NIDD Gate", fontsize=7.4, weight="bold", color=SIGNAL, family=SYM)
+    menu = [("Putuskan", None), ("Kesiapan", True), ("Ilusi 99%", False), ("Periksa", None), ("Replay NOC", False),
+            ("Bukti (243)", False), ("Data Trust", False), ("Coba", None), ("Cek data Anda", False)]
+    for k, (t, act) in enumerate(menu):
+        y = 6.95 - k * 0.5
+        if act is None:
+            ax.text(0.3, y, t.upper(), fontsize=4.8, weight="bold", color=INK2)
+        else:
+            if act:
+                ax.add_patch(FancyBboxPatch((0.2, y - 0.17), 1.9, 0.36, boxstyle="round,pad=0,rounding_size=0.08",
+                                            fc="#ffffff", ec="none"))
+            ax.text(0.42, y, t, fontsize=5.8, va="center", weight="bold" if act else "normal",
+                    color=INK if act else INK2)
+    # judul + konfigurasi
+    ax.text(2.6, 7.6, "Siapkah IDS ini dipasang di base station lain?", fontsize=9, weight="bold", va="center")
+    xs = 2.6
+    for t in ("XGBoost", "46 fitur", "Data bersih", "Latih BS2 → uji BS1", "9 jenis"):
+        w = 0.34 + 0.085 * len(t)
+        pill(ax, xs, 6.85, w, 0.38, t, "#ffffff", INK, size=5.3, weight="normal", ec="#cfc8bc")
+        xs += w + 0.15
+    # vonis
+    vst, vword = VERDICT[a["verdict"]]
+    full, soft, ink, sym, _ = ST[vst]
+    ax.add_patch(FancyBboxPatch((2.6, 5.55), 10.15, 1.05, boxstyle="round,pad=0,rounding_size=0.1", fc="#ffffff",
+                                ec=full, lw=1.4))
+    pill(ax, 2.8, 5.8, 1.75, 0.55, vword, soft, ink, size=7, ec=full)
+    head = (f"Latih BS2, uji BS1: {RS.num(a['caught'], 1)} dari 10 serangan tertangkap, sekitar "
+            f"{'< 1' if a['alarms'] < 1 else RS.num(a['alarms'], 0)} alarm palsu per jam.")
+    ax.text(4.75, 6.25, head, fontsize=5.9, va="center")
+    ax.text(4.75, 5.87, f"Alasan terkuat: G4 pindah lokasi gagal, skor turun {RS.f4(a['lab'])} → {RS.f4(a['cross'])}.",
+            fontsize=5.9, va="center", weight="bold", color=ink)
+    # KPI
+    n_pass = list(a["gates"].values()).count("pass")
+    kpis = [(f"{RS.num(a['caught'], 1)} / 10", "serangan tertangkap"),
+            ("< 1" if a["alarms"] < 1 else RS.num(a["alarms"], 1), "alarm palsu/jam · Estimasi"),
+            (f"{RS.f4(a['lab'])} → {RS.f4(a['cross'])}", "skor lab → lokasi baru"), (f"{n_pass} dari 5", "gate lolos")]
+    for k, (v, lab) in enumerate(kpis):
+        x = 2.6 + k * 2.56
+        ax.add_patch(FancyBboxPatch((x, 4.1), 2.42, 1.2, boxstyle="round,pad=0,rounding_size=0.1", fc="#ffffff",
+                                    ec="#e2ddd4", lw=0.7))
+        ax.text(x + 0.18, 4.85, v, fontsize=9 if k != 2 else 7.4, weight="bold", va="center")
+        ax.text(x + 0.18, 4.38, lab, fontsize=5.1, color=INK2, va="center")
+    # gate
+    ax.add_patch(FancyBboxPatch((2.6, 0.25), 4.9, 3.6, boxstyle="round,pad=0,rounding_size=0.1", fc="#ffffff",
+                                ec="#e2ddd4", lw=0.7))
+    ax.text(2.8, 3.55, "5 gate audit", fontsize=6.5, weight="bold", va="center")
+    why = {"G1": "Seq/Offset tidak dipakai", "G2": "salinan grup A dibuang",
+           "G3": f"skor baris − flow = {RS.f4(a['cross'] - a['flow'])}",
+           "G4": f"skor lab − BS baru = {RS.f4(a['lab'] - a['cross'])}",
+           "G5": f"SYN Flood terdeteksi {RS.pct(a['worst_det'], 1)}"}
+    names = {"G1": "Bocoran posisi", "G2": "Integritas label", "G3": "Unit evaluasi", "G4": "Pindah lokasi",
+             "G5": "Jalan pintas TTL"}
+    for k, g in enumerate(("G1", "G2", "G3", "G4", "G5")):
+        y = 2.95 - k * 0.6
+        status_dot(ax, 3.0, y, a["gates"][g], r=0.17)
+        ax.text(3.3, y + 0.1, f"{g} {names[g]}", fontsize=5.6, weight="bold", va="center")
+        ax.text(3.3, y - 0.17, why[g], fontsize=4.9, color=INK2, va="center")
+        ax.text(7.3, y, ST[a["gates"][g]][4], fontsize=5.3, ha="right", va="center", color=ST[a["gates"][g]][2],
+                weight="bold")
+    # per jenis serangan
+    ax.add_patch(FancyBboxPatch((7.7, 0.25), 5.05, 3.6, boxstyle="round,pad=0,rounding_size=0.1", fc="#ffffff",
+                                ec="#e2ddd4", lw=0.7))
+    ax.text(7.9, 3.55, "Per jenis serangan (x dari 10 tertangkap)", fontsize=6.5, weight="bold", va="center")
+    cls = ["HTTPFlood", "SlowrateDoS", "SYNFlood", "SYNScan", "TCPConnectScan", "UDPFlood", "UDPScan", "ICMPFlood"]
+    for k, c in enumerate(cls):
+        y = 3.1 - k * 0.36
+        ax.text(7.9, y, RS.PRETTY[c], fontsize=5.1, va="center")
+        ax.add_patch(Rectangle((9.55, y - 0.09), 2.4, 0.18, fc="#efedea", ec="none"))
+        if c == "ICMPFlood":
+            ax.text(10.75, y, "tidak cukup data (1 flow)", fontsize=4.7, color=ST["na"][2], ha="center", va="center")
+            continue
+        v = RS.mean(*cfg, f"det_{c}")
+        st = "pass" if v >= 0.9 else "warn" if v >= 0.5 else "fail"
+        ax.add_patch(Rectangle((9.55, y - 0.09), 2.4 * v, 0.18, fc=ST[st][0], ec="none"))
+        ax.text(12.05, y, RS.num(v * 10, 1), fontsize=5.1, va="center", color=ST[st][2], weight="bold")
+    save(fig, "fig_niddgate_ui")
+
+
 # ======================================================== persamaan
 EQUATIONS = {
     "eq_ceiling": r"$\mathrm{Akurasi}_{\max}=\dfrac{1}{N}\sum_{p}\ \max_{c}\ n_{p,c}$",
@@ -1327,8 +1663,8 @@ EQUATIONS = {
                  r"\mathrm{DR}=\dfrac{\#\,\mathrm{serangan\ diprediksi\ serangan\ apa\ pun}}{\#\,\mathrm{serangan}}$",
     "eq_mcc": r"$\mathrm{MCC}=\dfrac{TP\cdot TN-FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$",
     "eq_flowvote": r"$\hat{y}_{f}=\arg\max_{c}\ \sum_{i\in f}\mathbf{1}\,[\hat{y}_i=c]$",
-    "eq_alarm": r"$\mathrm{Alarm\ palsu\ per\ jam}=\mathrm{FPR}\times\dfrac{N_{\mathrm{Benign}}}{T}"
-                r"\approx\mathrm{FPR}\times 24.526$",
+    "eq_alarm": r"$\mathrm{Alarm\ palsu\ per\ jam}=\mathrm{FPR}_{\mathrm{flow}}\times"
+                r"\dfrac{F_{\mathrm{Benign}}^{\,(\mathrm{BS\ uji})}}{T^{\,(\mathrm{BS\ uji})}}$",
 }
 
 
@@ -1343,7 +1679,8 @@ def render_equations():
 ALL = [fig_context, fig_illusion, fig_gap, fig_argus, fig_testbed, fig_datapipe, fig_classdist, fig_flowchart,
        fig_versions, fig_splits, fig_blocks, fig_copy, fig_ceiling, fig_flowshare, fig_effective, fig_synttl,
        fig_srcdst, fig_e1, fig_e3, fig_e4, fig_rankflip, fig_seqoffset, fig_cm, fig_recall_heat, fig_e5, fig_synflow,
-       fig_e10, fig_e8, fig_journey, fig_scorecard, fig_reliability, fig_alarms, fig_twostage, fig_checklist]
+       fig_e10, fig_e8, fig_journey, fig_scorecard, fig_reliability, fig_alarms, fig_twostage, fig_checklist,
+       fig_abstract, fig_shortcut, fig_niddgate, fig_readiness, fig_niddgate_ui]
 
 
 def build_all():

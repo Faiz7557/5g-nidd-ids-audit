@@ -11,7 +11,7 @@ import sys
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX, WD_TAB_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_COLOR_INDEX, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt
@@ -35,11 +35,18 @@ ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7}
 
 
 # ------------------------------------------------------------------ penomoran & rujukan
+def chapter_label(title):
+    """'IV. Result' -> 4; 'Lampiran B. ...' -> 'B' (nomor objek lampiran: Gambar B.1)."""
+    if title.startswith("Lampiran"):
+        return title.split()[1].rstrip(".")
+    return ROMAN[title.split(".")[0]]
+
+
 def number_objects():
     labels, ch, cnt = {}, 0, {}
     for b in C.BLOCKS:
         if b[0] == "h1":
-            ch = ROMAN[b[1].split(".")[0]]
+            ch = chapter_label(b[1])
             cnt = {"fig": 0, "tab": 0, "eq": 0}
         elif b[0] in ("fig", "tab", "eq"):
             cnt[b[0]] += 1
@@ -198,8 +205,14 @@ def abstract_block(doc):
     for label, text in C.ABSTRACT:
         p = fmt(doc.add_paragraph(), 9, after=6, line=1.1)
         add_runs(p, f"**{label}:** " + text, 9)
-    p = fmt(doc.add_paragraph(), 9, after=10, line=1.1)
+    p = fmt(doc.add_paragraph(), 9, after=6, line=1.1)
     add_runs(p, "**Keywords:** " + C.KEYWORDS, 9, italic=True)
+    if C.GRAPHICAL_ABSTRACT:  # abstrak grafis tanpa nomor, di bawah kata kunci
+        name, caption = C.GRAPHICAL_ABSTRACT
+        p = fmt(doc.add_paragraph(), align=WD_ALIGN_PARAGRAPH.CENTER, before=4, after=2, line=1.0, keep=True)
+        p.add_run().add_picture(os.path.join(figures.OUT, name + ".png"), width=Inches(5.75))  # muat di hlm 1
+        p = fmt(doc.add_paragraph(), 9, WD_ALIGN_PARAGRAPH.CENTER, after=10, line=1.0)
+        add_runs(p, "**Graphical abstract.** " + caption, 9)
     para_border_bottom(p)
 
 
@@ -240,20 +253,47 @@ def equation(doc, name):
     r._r.get_or_add_rPr().append(pos)
 
 
+def _borders(parent, tag, **sides):
+    """Pasang w:tblBorders / w:tcBorders. sides: top=12 (1/8 pt), none untuk sisi lain."""
+    el = OxmlElement(tag)
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        b = OxmlElement(f"w:{side}")
+        sz = sides.get(side)
+        b.set(qn("w:val"), "single" if sz else "nil")
+        if sz:
+            b.set(qn("w:sz"), str(sz))
+            b.set(qn("w:space"), "0")
+            b.set(qn("w:color"), "000000")
+        el.append(b)
+    parent.append(el)
+
+
 def table(doc, name, caption, header, rows, widths, note, size, align):
-    cap = fmt(doc.add_paragraph(), 10, WD_ALIGN_PARAGRAPH.CENTER, before=6, after=3, line=1.0, keep=True)
-    add_runs(cap, f"**Tabel {LABELS[('tab', name)]}** " + caption, 10)
+    """Tabel gaya IEEE: judul di atas (TABEL n + judul kapital kecil), tiga garis horizontal, tanpa garis tegak."""
+    cap = fmt(doc.add_paragraph(), 9, WD_ALIGN_PARAGRAPH.CENTER, before=8, after=4, line=1.0, keep=True)
+    r = cap.add_run(f"TABEL {LABELS[('tab', name)]}")
+    r.font.name, r.font.size = FONT, Pt(9)
+    r.add_break()
+    add_runs(cap, caption, 9)
+    for run in cap.runs[1:]:
+        run.font.small_caps = True
     t = doc.add_table(rows=1 + len(rows), cols=len(header))
-    t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
     scale = TEXT_W / sum(widths) if sum(widths) > TEXT_W else 1
     align = align or ["l"] * len(header)
-    # Word hanya menghormati lebar kolom lewat tblGrid + layout fixed
     tblPr = t._tbl.tblPr
-    layout = OxmlElement("w:tblLayout")
+    layout = OxmlElement("w:tblLayout")  # Word hanya menghormati lebar kolom lewat tblGrid + layout fixed
     layout.set(qn("w:type"), "fixed")
     tblPr.append(layout)
+    _borders(tblPr, "w:tblBorders", top=12, bottom=12)
+    mar = OxmlElement("w:tblCellMar")  # sel rapat
+    for side, v in (("top", 15), ("bottom", 15), ("left", 70), ("right", 70)):
+        m = OxmlElement(f"w:{side}")
+        m.set(qn("w:w"), str(v))
+        m.set(qn("w:type"), "dxa")
+        mar.append(m)
+    tblPr.append(mar)
     for gc, w in zip(t._tbl.tblGrid.findall(qn("w:gridCol")), widths):
         gc.set(qn("w:w"), str(int(w * scale * 1440)))
     for c_i, w in enumerate(widths):
@@ -266,15 +306,15 @@ def table(doc, name, caption, header, rows, widths, note, size, align):
         for c_i, val in enumerate(row):
             cell = tr.cells[c_i]
             cell.width = Inches(widths[c_i] * scale)
+            if r_i == 0:
+                _borders(cell._tc.get_or_add_tcPr(), "w:tcBorders", top=12, bottom=6)
             p = cell.paragraphs[0]
             fmt(p, size, ALIGN["c" if r_i == 0 else align[c_i]], line=1.0, keep=r_i < min(len(rows), 4))
-            add_runs(p, str(val), size, bold=r_i == 0)
-            if r_i == 0:
-                set_cell_shading(cell, "E8EEF7")
+            add_runs(p, str(val), size)
     if note:
-        p = fmt(doc.add_paragraph(), 9, WD_ALIGN_PARAGRAPH.LEFT, before=2, line=1.0)
-        add_runs(p, note, 9, italic=True)
-    fmt(doc.add_paragraph(), 6, line=1.0, after=2)
+        p = fmt(doc.add_paragraph(), 8, WD_ALIGN_PARAGRAPH.LEFT, before=2, line=1.0)
+        add_runs(p, note, 8)
+    fmt(doc.add_paragraph(), 4, line=1.0, after=0)
 
 
 def ordered(doc, items):
@@ -310,7 +350,12 @@ def build_docx():
             table(doc, *b[1:])
         elif kind == "ol":
             ordered(doc, b[1])
-    references(doc)
+        elif kind == "refs":
+            references(doc)
+        elif kind == "pagebreak":
+            doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    if not any(b[0] == "refs" for b in C.BLOCKS):
+        references(doc)
     os.makedirs(OUT_DIR, exist_ok=True)
     doc.save(DOCX)
 
@@ -356,8 +401,22 @@ def main():
             for y in x:
                 yield from texts(y)
     ph = sum(t.count("[[") for b in C.BLOCKS for t in texts(b[1:])) + sum(t.count("[[") for _, t in C.ABSTRACT)
+    import pymupdf
+    doc = pymupdf.open(PDF)
+    pages = [p.get_text() for p in doc]
+    loose = []  # halaman dengan sisa ruang bawah > 1 inci (selain halaman terakhir)
+    for i, pg in enumerate(doc):
+        ys = [b[3] for b in pg.get_text("blocks") if b[4].strip() and b[1] < 740]
+        ys += [im["bbox"][3] for im in pg.get_image_info() if im["bbox"][1] < 740]
+        if ys and i < len(doc) - 1 and 720 - max(ys) > 72:
+            loose.append(f"{i + 1} ({720 - max(ys):.0f} pt)")
+    if loose:
+        print("PERINGATAN ruang kosong > 1 inci di halaman:", ", ".join(loose))
+    ref_pg = next((i + 1 for i, t in enumerate(pages) if "VII. References" in t), n)
+    concl_pg = next((i + 1 for i, t in enumerate(pages) if "VI. Conclusion" in t), n)
     print(f"OK: {n} halaman, {nfig} gambar, {ntab} tabel, {ph} placeholder kuning; hasil Kaggle tersedia: "
-          f"{C.RS.AVAILABLE}\n  {DOCX}\n  {PDF}\n  render: {RENDER}")
+          f"{C.RS.AVAILABLE}\n  inti (s.d. VI. Conclusion): mulai VI di hlm {concl_pg}, References di hlm {ref_pg}"
+          f"\n  {DOCX}\n  {PDF}\n  render: {RENDER}")
 
 
 if __name__ == "__main__":

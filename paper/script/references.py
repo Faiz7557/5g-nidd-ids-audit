@@ -63,6 +63,8 @@ REFS = [
     "Lanvin, M., Gimenez, P.-F., Han, Y., Majorczyk, F., Mé, L., & Totel, É. (2023). Errors in the CICIDS2017 "
     "dataset and the significant differences in detection performances it makes. Dalam *Risks and Security of "
     "Internet and Systems (CRiSIS 2022)* (hlm. 18-33). Springer. https://doi.org/10.1007/978-3-031-31108-6_2",
+    "Layeghy, S., & Portmann, M. (2023). Explainable cross-domain evaluation of ML-based network intrusion detection "
+    "systems. *Computers & Electrical Engineering, 108*, 108692. https://doi.org/10.1016/j.compeleceng.2023.108692",
     "Lassoued, N., Filali, I., & Ejbali, R. (2026). Supervised machine learning-based intrusion detection for 5G "
     "networks: Evaluation on the 5G-NIDD dataset. *Computers, 15*(6), 362. https://doi.org/10.3390/computers15060362",
     "McHugh, J. (2000). Testing intrusion detection systems: A critique of the 1998 and 1999 DARPA intrusion "
@@ -90,6 +92,9 @@ REFS = [
     "Sommer, R., & Paxson, V. (2010). Outside the closed world: On using machine learning for network intrusion "
     "detection. Dalam *2010 IEEE Symposium on Security and Privacy* (hlm. 305-316). IEEE. "
     "https://doi.org/10.1109/SP.2010.25",
+    "Tavallaee, M., Bagheri, E., Lu, W., & Ghorbani, A. A. (2009). A detailed analysis of the KDD CUP 99 data set. "
+    "Dalam *2009 IEEE Symposium on Computational Intelligence for Security and Defense Applications (CISDA)* "
+    "(hlm. 1-6). IEEE. https://doi.org/10.1109/CISDA.2009.5356528",
     "trungdatrung. (2026). *5G_IDS_Project* [Repositori GitHub, belum melalui peer review]. "
     "https://github.com/trungdatrung/5G_IDS_Project",
     "Uccello, F., & Nadjm-Tehrani, S. (2026). *Feature attribution in 5G intrusion detection: A statistical vs. "
