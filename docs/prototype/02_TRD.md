@@ -1,7 +1,16 @@
 # 02 · Technical Requirement Document: NIDD Gate
 
-> **Agent-driven.** Orkestrator (Opus 5.5 High) memiliki arsitektur, aturan mesin readiness (§5), dan aturan keamanan (§7); perubahan di tiga bagian itu harus lewat Orkestrator dan dicatat di README §4. Eksekutor (Sonnet 5.5 Medium) mengimplementasikan bagian yang dirujuk task. Ringan (Haiku 5.5 High) hanya memakai §3 (struktur folder) dan §8 (env) untuk task dokumentasi/konfigurasi.
+> **Agent-driven.**
+>
+> | Peran | Model · effort | Hak atas dokumen ini | Bagian yang dibaca |
+> |---|---|---|---|
+> | Orkestrator | Claude Opus 5.5 · High | Pemilik arsitektur (§1), mesin readiness (§5), keamanan (§7). Perubahan di tiga bagian itu hanya lewat Orkestrator dan dicatat di README §4 | Seluruh dokumen |
+> | Eksekutor (`nidd-executor`) | Claude Sonnet 5.5 · Medium | Baca saja; mengimplementasikan bagian yang dirujuk task | §2–§7 sesuai task; §5 wajib dibaca utuh untuk Task 6 dan 8 |
+> | Ringan (`nidd-light`) | Claude Haiku 5.5 · High | Baca saja | §3 (struktur folder), §8 (env) untuk task dokumentasi/konfigurasi |
+>
 > Kontrak data dan API ada di [05](05_BACKEND_SCHEMA.md). Dokumen ini menjelaskan *bagaimana* sistem bekerja; 05 menjelaskan *bentuk* datanya.
+>
+> **Versi 2 (1 Des 2026):** mesin readiness disamakan dengan implementasi acuan paper (`paper/script/readiness.py`), alarm/jam hanya data B per flow, gate N/A membatasi vonis, dan tes paritas Tabel 5.1 (§5.6).
 
 ---
 
@@ -89,7 +98,7 @@ Perintah: `python -m pipeline.build` dari folder `dashboard/`.
 |---|---|---|---|---|
 | 1 | `results_import` | `paper/script/kaggle_results/{results.jsonl, confusions.jsonl, synflood_breakdown.jsonl, tuned_params.json, audit.json, headline.json}` | `runs`, `run_class`, `run_summary`, `confusions`, `synflood_breakdown`, `tuned_params`, `headline` | Tidak |
 | 2 | `audit_seed` | teks temuan bilingual di modul; rujukan ke `audit_resmi_5gnidd/log/*.txt` | `audit_findings`, `pitfalls`, `feature_sets`, `classes`, `datasheet` | Tidak |
-| 3 | `rates` | `BTS1_BTS2_fields_preserved.csv` | `meta.benign_*_per_hour_bs{1,2}` | Ya. Tanpa data: nilai `rates.FALLBACK`, ditandai `meta.rates_source = fallback` |
+| 3 | `rates` | `BTS1_BTS2_fields_preserved.csv` | `meta.benign_*_per_hour_B_bs{1,2}` | Ya. Tanpa data: nilai `rates.FALLBACK`, ditandai `meta.rates_source = fallback` |
 | 4 | `live_models` | sama | 8 model + `model_registry` | Ya (`--skip-models` melewati tahap 4–6) |
 | 5 | `replay` | sama + model tahap 4 | `replay_rows`, `replay_preds` | Ya |
 | 6 | `samples` | sama | `artifacts/samples/sample_bs{1,2}.csv` (5.000 baris, format `Combined`) | Ya |
@@ -101,7 +110,7 @@ Turunan kolom diport dari `notebook/pipeline_eksperimen_inti.py`. Jangan menulis
 - Data **B** = semua baris kecuali `grupA`.
 - `F46`, `CAT = ['Proto','State','Cause','sDSb','dDSb']`, dan `FEATS` (F1, F2, F3, Fsrc, Fdst) disalin persis dari notebook ke `pipeline/load.py`.
 
-**Model live (tahap 4).** 8 model = {XGBoost, Decision Tree} × {F2, F3} × {latih BS1, latih BS2}, data B, target 9 kelas, seed 0. Parameter diambil dari `tuned_params.json`. Urutan kunci: `xgb|B|P3a|9c|F2`; bila tidak ada, kunci arah sebaliknya; bila tetap tidak ada, default notebook. Preprocessor sama dengan notebook (`make_pre`: imputer + one-hot untuk `CAT`). Setiap model disimpan sebagai `Pipeline` joblib dengan ukuran tercatat. Random Forest **tidak** dijadikan model live karena ukurannya besar; angkanya tetap ada di Evidence.
+**Model live (tahap 4).** 8 model = {XGBoost, Decision Tree} × {F2, F3} × {latih BS1, latih BS2}, data B, target 9 kelas, seed 0. Parameter diambil dari `tuned_params.json`. Urutan kunci: `xgb|B|P3a|9c|F2`; bila tidak ada, kunci arah sebaliknya; bila tetap tidak ada, default notebook. Preprocessor sama dengan notebook (`make_pre`: imputer + one-hot untuk `CAT`). Setiap model disimpan sebagai `Pipeline` joblib dengan ukuran tercatat. Random Forest **tidak** dijadikan model live karena ukurannya besar; angkanya tetap ada di Evidence. Pasangan F2/F3 XGBoost memperlihatkan efek TTL (SYN Flood tertangkap, alarm palsu naik); pada DT efek itu kecil karena khas XGBoost, dan copy Replay tidak boleh menyiratkan sebaliknya.
 
 **Waktu relatif (`t`).** `StartTime`/`LastTime` di CSV resmi berformat `MM:SS.f`; jamnya hilang (artefak ekspor spreadsheet), contoh `30:02.6`. Rekonstruksi di `load.py`:
 1. `blk` = naik 1 setiap kolom `Offset` turun. Ada 20 blok, 10 per BS; satu blok = satu sesi capture.
@@ -117,13 +126,13 @@ Hasil yang sudah dicek (1 Des 2026): total durasi **4,38 jam per BS**, blok 0,14
 
 Prediksi setiap model live untuk baris BS uji yang relevan disimpan di `replay_preds`.
 
-**Laju trafik (tahap 3).** Untuk tiap versi data `d ∈ {A, B}` dan tiap BS:
-- `benign_records_per_hour_{d}_bs{n} = n_benign / durasi_jam_bs{n}`
-- `benign_flows_per_hour_{d}_bs{n} = n_flow_benign_unik / durasi_jam_bs{n}`
+**Laju trafik (tahap 3).** Hanya data **B**, untuk tiap BS:
+- `benign_records_per_hour_B_bs{n} = n_benign / durasi_jam_bs{n}`
+- `benign_flows_per_hour_B_bs{n} = n_flow_benign_unik / durasi_jam_bs{n}`
 
-`durasi_jam_bs{n}` = jumlah durasi 10 blok BS itu (lihat "Waktu relatif"). Pada data A, Benign BS1 ikut menghitung 281.529 record grup A. Nilai ini dasar konversi FPR → alarm/jam (§5.3).
+`durasi_jam_bs{n}` = jumlah durasi 10 blok BS itu (lihat "Waktu relatif"). Nilai ini dasar konversi FPR → alarm/jam (§5.3). Data A tidak diberi laju: FPR-nya didominasi salinan grup A yang berlabel Benign, jadi "alarm palsu" di data A sebenarnya serangan yang dilabeli salah. Paper juga hanya menghitung alarm/jam untuk data B (`readiness.FLOWS_PER_HOUR`).
 
-Nilai acuan data B (dihitung 1 Des 2026, dipakai sebagai `rates.FALLBACK` dan sebagai tes toleransi ±1%):
+Nilai acuan data B (dihitung 1 Des 2026, dipakai sebagai `rates.FALLBACK`, sebagai tes toleransi ±1%, dan sama dengan `paper/script/readiness.py`):
 
 | BS | Record Benign | Flow Benign unik | Durasi | Record/jam | Flow/jam |
 |---|---|---|---|---|---|
@@ -136,6 +145,10 @@ Pipeline idempoten: tulis ke `nidd.db.tmp`, lalu `os.replace`. `meta.built_at` d
 
 Fungsi murni tanpa I/O: `assess(cfg, ev, rates, budget_per_hour) -> Assessment`. Router hanya mengambil bukti dari DB lalu memanggil fungsi ini. Semua ambang ada di konstanta modul `THRESHOLDS`, satu tempat untuk dikalibrasi.
 
+**Implementasi acuan:** `paper/script/readiness.py` (dipakai paper v2 untuk Tabel 5.1, `fig_readiness`, `fig_niddgate_ui`, dan abstrak). Gate, ambang, dan aturan vonis di bawah sama dengan file itu, ditambah satu aturan prototipe (§5.4 butir 2, gate N/A) yang tidak mengubah satu pun vonis di paper. Eksekutor tidak mengimpor file paper; kesetaraan dijaga oleh tes paritas §5.6.
+
+**Status ambang:** semua ambang adalah **heuristik yang belum dikalibrasi** dengan pengguna (paper 5.6). UI wajib menampilkan label `Heuristik` di samping nilai ambang (04 §2, `SourceTag`).
+
 ### 5.1 Konfigurasi dan bukti
 
 `cfg = {model ∈ dt|rf|xgb, feat ∈ F1|F2|F3|Fsrc|Fdst, data ∈ A|B, train_bs ∈ 1|2, target ∈ 9c|bin}`. Skenario silang = `P3a` bila `train_bs = 1`, `P3b` bila 2. BS uji = BS lain.
@@ -143,7 +156,9 @@ Fungsi murni tanpa I/O: `assess(cfg, ev, rates, budget_per_hour) -> Assessment`.
 Bukti (`ev`) dari `run_summary` (rata-rata semua rep):
 - `cross`: baris `(data, feat, scen_silang, model, target)`. **Wajib ada.** Bila tidak ada, konfigurasi berstatus `unavailable` dan UI menonaktifkannya.
 - `lab`: baris `(data, feat, 'P1', model, target)`. Opsional.
-- per kelas: deteksi (`det_<kelas>`) dan recall (`rec_<kelas>`) dari `cross`.
+- per kelas: deteksi (`det_<kelas>`), recall (`rec_<kelas>`), dan recall per flow (`flow_rec_<kelas>`, boleh kosong) dari `cross`.
+
+Kelas yang dinilai = 7 kelas serangan **tanpa ICMP Flood dan tanpa Benign**: HTTPFlood, SYNFlood, SYNScan, SlowrateDoS, TCPConnectScan, UDPFlood, UDPScan (sama dengan `readiness.CLASSES` di paper).
 
 ### 5.2 Gate
 
@@ -157,19 +172,23 @@ Bukti (`ev`) dari `run_summary` (rata-rata semua rep):
 
 Untuk `target = bin`, G3 dan G5 memakai metrik biner yang sama (`macro_f1`, `flow_macro_f1`, `det_<kelas>`).
 
-**Contoh wajib** (dipakai sebagai tes di 06 Task 6): XGB, F2, B, 9c, latih BS2 menghasilkan:
+Gate G4 membandingkan skor lab dengan skor di BS lain. Teks `why` G4 wajib menyebut bahwa BS lain juga berarti sesi, hari rekam, dan perangkat penyerang yang berbeda (paper 3.2.2, keterbatasan 1). Teks `why` G5 menyebut bahwa efek TTL terukur kuat pada XGBoost.
+
+**Contoh wajib** (dipakai sebagai tes di 06 Task 6, sama dengan `assert` di `paper/script/readiness.py`): XGB, F2, B, 9c, latih BS2 menghasilkan:
+- G1 PASS, G2 PASS
 - G3 WARN (0,9023 − 0,8359 = 0,0664)
 - G4 FAIL (0,9964 − 0,9023 = 0,0941)
 - G5 FAIL (deteksi SYN Flood 0,4114)
-- vonis `not_ready`
+- vonis `not_ready`, alasan terkuat G4
+- `caught_in_10` 9,2; alarm palsu per flow ≈ 0,3/jam (ditulis "< 1")
 
 ### 5.3 Konversi operasional
 
-- `false_alarms_per_hour_flow = cross.flow_fpr × meta.benign_flows_per_hour_{data}_bs{uji}`
-- `false_alarms_per_hour_record = cross.fpr × meta.benign_records_per_hour_{data}_bs{uji}`
+- `false_alarms_per_hour_flow = cross.flow_fpr × meta.benign_flows_per_hour_B_bs{uji}` bila `data = B`; **`null` bila `data = A`** (§4 "Laju trafik").
+- `false_alarms_per_hour_record = cross.fpr × meta.benign_records_per_hour_B_bs{uji}` dengan aturan `null` yang sama. Hanya tampil di "Lihat perhitungan"; KPI dan aturan vonis memakai versi per flow.
 - `caught_in_10[kelas] = round(det_<kelas> × 10, 1)`
-- `missed[kelas] = round((1 − det_<kelas>) × n_<kelas>)`, memakai `n_<kelas>` dari `cross`.
-- ICMP Flood selalu berstatus `insufficient` ("1 flow per BS, tidak bisa dinilai") dan tidak ikut aturan vonis.
+- `missed[kelas] = round((1 − det_<kelas>) × n_<kelas>)`, memakai `n_<kelas>` dari `cross`. UI menyebutnya "record serangan lolos".
+- ICMP Flood selalu berstatus `insufficient` ("dua flow, satu per BS; tidak bisa dinilai") dan tidak ikut aturan vonis.
 
 ### 5.4 Vonis
 
@@ -178,28 +197,60 @@ Dievaluasi berurutan; aturan pertama yang cocok menang.
 1. **`not_ready`** jika salah satu berlaku:
    - ada gate FAIL;
    - ada kelas (kecuali ICMP) dengan deteksi < 0,50;
-   - `false_alarms_per_hour_flow > 10 × budget`.
+   - `false_alarms_per_hour_flow > 10 × budget` (dilewati bila `null`).
 2. **`validate`** jika salah satu berlaku:
    - ada gate WARN;
    - ada kelas dengan deteksi < 0,90;
-   - `false_alarms_per_hour_flow > budget`.
+   - `false_alarms_per_hour_flow > budget` (dilewati bila `null`);
+   - **ada gate N/A** (tambahan prototipe: tanpa skor lab, penurunan saat pindah BS tidak bisa diukur, jadi konfigurasi belum boleh disebut Siap). Aturan ini membuat XGBoost F3 biner (G4 N/A, tidak ada run P1 biner) berstatus Validasi dulu, bukan Siap. Tidak ada vonis di Tabel 5.1 paper yang berubah.
 3. **`ready`** selain itu.
 
-`budget` default 10 alarm/jam, rentang slider 1–100.
+`budget` default 10 alarm/jam, rentang slider 1–100. Nilai 1 dan 100 adalah batas ilustratif, bukan standar industri.
 
 `reasons` diurutkan:
 1. gate FAIL (G1 → G5);
 2. kelas dengan deteksi terendah;
 3. alarm/jam;
-4. gate WARN.
+4. gate WARN;
+5. gate N/A.
 
 Alasan pertama menjadi "alasan terkuat" di headline.
 
 `Assessment.headline` dibuat dalam dua bahasa dari templat di `api/app/i18n.py`, bukan dari LLM:
 - ID: `"{Vonis}. Dilatih di BS{a}, diuji di BS{b}: {x} dari 10 serangan tertangkap, sekitar {n} alarm palsu per jam. Alasan terkuat: {alasan}."`
 - EN: `"{Verdict}. Trained at BS{a}, tested at BS{b}: catches {x} in 10 attacks, about {n} false alarms per hour. Main reason: {reason}."`
+- Bila alarm/jam `null` (data A), bagian alarm diganti: ID `"alarm palsu tidak dihitung karena label data asli bertentangan"`, EN `"false alarms not computed because the original labels conflict"`.
 
-`x` = rata-rata `det` kelas serangan (kecuali ICMP) × 10, satu desimal. `n` dibulatkan ke bilangan bulat; nilai di bawah 1 ditulis "< 1".
+`x` = rata-rata `det` 7 kelas serangan (tanpa ICMP) × 10, satu desimal. `n` dibulatkan ke bilangan bulat; nilai di bawah 1 ditulis "< 1".
+
+### 5.5 Ringkasan semua konfigurasi
+
+Dengan anggaran 10, 34 konfigurasi hero yang tersedia (05 §4.2) menghasilkan **0 `ready`, 11 `validate`, 23 `not_ready`**. Tanpa aturan gate N/A hasilnya 2 `ready` (XGBoost F3 biner, dua arah). Angka ini masuk tes Task 8.
+
+### 5.6 Tes paritas dengan paper (NFR-09)
+
+Daftar acuan = Tabel 5.1 paper v2 (`paper/script/readiness.py`, `SHOWN`), target 9c, anggaran 10. Urutan gate G1–G5: `P` pass, `W` warn, `F` fail, `–` N/A. Alarm/jam per flow, `null` untuk data A.
+
+| Model | Fitur | Data | Arah | G1–G5 | Kelas terendah (det) | Alarm/jam | Vonis |
+|---|---|---|---|---|---|---|---|
+| xgb | F1 | A | BS1→BS2 | F F P – F | UDPFlood 0,6401 | null | not_ready |
+| xgb | F1 | A | BS2→BS1 | F F W – F | SYNFlood 0,4009 | null | not_ready |
+| xgb | F2 | A | BS1→BS2 | P F W F F | UDPFlood 0,0000 | null | not_ready |
+| xgb | F2 | A | BS2→BS1 | P F W F F | SYNFlood 0,4114 | null | not_ready |
+| dt | F2 | B | BS1→BS2 | P P P W W | UDPScan 0,9999 | 24,7 | validate |
+| dt | F2 | B | BS2→BS1 | P P P W W | SlowrateDoS 0,9943 | 4,3 | validate |
+| rf | F2 | B | BS1→BS2 | P P P – W | HTTPFlood 0,9999 | 0,9 | validate |
+| rf | F2 | B | BS2→BS1 | P P P – W | UDPFlood 0,9121 | 0,6 | validate |
+| xgb | F2 | B | BS1→BS2 | P P W P W | HTTPFlood 1,0000 | 1,4 | validate |
+| xgb | F2 | B | BS2→BS1 | P P W F F | SYNFlood 0,4114 | 0,3 | not_ready |
+| xgb | F1 | B | BS1→BS2 | F P W – W | UDPScan 0,9999 | 1,4 | not_ready |
+| xgb | F1 | B | BS2→BS1 | F P P – F | SYNFlood 0,4009 | 0,3 | not_ready |
+| xgb | F3 | B | BS1→BS2 | P P W – P | HTTPFlood 0,9990 | 3,4 | validate |
+| xgb | F3 | B | BS2→BS1 | P P W – P | SlowrateDoS 0,9943 | 8,7 | validate |
+| xgb | Fsrc | B | BS1→BS2 | P P W P W | HTTPFlood 0,9994 | 18,2 | validate |
+| xgb | Fsrc | B | BS2→BS1 | P P P F F | SYNFlood 0,4109 | 3,5 | not_ready |
+
+Total: 0 `ready`, 8 `validate`, 8 `not_ready`. Tes membandingkan status gate dan vonis secara persis, deteksi terendah dengan toleransi 5e-4, dan alarm/jam dengan toleransi 0,05. Bila `kaggle_results/` diganti, Orkestrator menjalankan `python paper/script/readiness.py`, memperbarui tabel ini, lalu tesnya.
 
 ## 6. Fitur lain di API
 
@@ -298,6 +349,7 @@ Repo publik di GitHub, batas 100 MB per file.
 | Lapisan | Alat | Yang dibuktikan |
 |---|---|---|
 | Pipeline | pytest + fixture CSV 200 baris sintetis (`pipeline/tests/fixtures/mini_fields_preserved.csv`) | Turunan `bs`/`flow`/`grupA`, import 243 run, angka kunci = `headline.json`, ukuran artefak |
-| Readiness | pytest, fungsi murni | Tabel gate §5.2, vonis §5.4, contoh wajib |
+| Readiness | pytest, fungsi murni | Tabel gate §5.2, vonis §5.4, contoh wajib, alarm `null` untuk data A |
+| Paritas paper | pytest + `nidd.db` | 16 baris §5.6 dan ringkasan 34 konfigurasi §5.5 |
 | API | pytest + `fastapi.testclient` | Kontrak 05 §4, validasi upload, rate limit, guard AI (OpenAI di-*mock*) |
 | Web | Playwright smoke | 6 halaman render, ganti konfigurasi mengubah vonis, toggle bahasa, upload sampel sampai laporan, 375 px tanpa scroll horizontal |

@@ -1,6 +1,14 @@
 # 04 · Design Brief: NIDD Gate
 
-> **Agent-driven.** Orkestrator (Opus 5.5 High) memiliki bahasa status (§2) dan token (§3). Hanya Orkestrator yang boleh menambah warna atau status baru. Eksekutor web (Sonnet 5.5 Medium) membangun komponen di §5 sekali di `web/components/` dan memakainya ulang di semua halaman; jangan membuat varian lokal per halaman. Ringan (Haiku 5.5 High) memakai §6 (copy) dan §9 (a11y checklist) untuk task copy, i18n, dan audit visual. Review Orkestrator memakai §10 sebagai checklist sebelum freeze.
+> **Agent-driven.**
+>
+> | Peran | Model · effort | Hak atas dokumen ini | Bagian yang dibaca |
+> |---|---|---|---|
+> | Orkestrator | Claude Opus 5.5 · High | Pemilik bahasa status (§2) dan token (§3). Hanya Orkestrator yang boleh menambah warna, status, atau jenis tag baru | §10 sebagai checklist review sebelum freeze |
+> | Eksekutor web (`nidd-executor`) | Claude Sonnet 5.5 · Medium | Baca saja; membangun komponen §5 sekali di `web/components/` dan memakainya ulang. Jangan membuat varian lokal per halaman | §2–§5, §7–§9 |
+> | Ringan (`nidd-light`) | Claude Haiku 5.5 · High | Baca saja | §6 (copy) dan §9 (a11y) untuk task copy, i18n, dan audit visual |
+>
+> **Versi 2 (1 Des 2026):** token status dipakai juga oleh gambar NIDD Gate di paper (`fig_niddgate`, `fig_readiness`, `fig_niddgate_ui`), jadi layar dan paper harus terlihat sama. Tambahan: tag `Heuristik` dan `Rujukan`, deteksi per flow di `AttackBar`, aturan copy untuk pembingkaian pasca-review (§6 butir 8–11).
 
 ---
 
@@ -38,7 +46,9 @@ Ada tiga sumbu yang tidak boleh dicampur warnanya:
 | Tidak siap | `not_ready`, `fail` | `--fail` | `octagon-x` | Tidak siap / Not ready · Gagal / Fail | Vonis, gate, kelas < 0,50 |
 | Bocoran / jalan pintas | `leak` | `--leak` | `eye-off` | Bocoran / Leak · Jalan pintas / Shortcut | Penanda fitur `Seq`, `Offset`, TTL/hop di daftar fitur dan Data Trust |
 | Tidak bisa dinilai | `insufficient`, `na` | `--na` | `circle-dashed` | Tidak cukup data / Not enough data | ICMP Flood, gate N/A |
-| Info / estimasi | `info` | `--info` | `info` | Estimasi / Estimate | Tag angka proyeksi, label sumber AI |
+| Info / estimasi | `info` | `--info` | `info` | Estimasi / Estimate · Heuristik / Heuristic · Rujukan / Reference | Tag angka proyeksi, ambang gate yang belum dikalibrasi, angka dari paper lain (99,48%), label sumber AI |
+
+Simbol cetak di paper (√ lolos, ! waspada, × gagal, – N/A) dipetakan ke ikon `circle-check`, `triangle-alert`, `octagon-x`, `circle-dashed`. Gate N/A di layar memakai kata "Tidak bisa dinilai" dan satu kalimat alasan (mis. "Tidak ada run uji acak untuk model ini").
 
 Kontrol interaktif (tombol utama, tab aktif, link) memakai **tinta** (`--ink`), bukan biru, supaya biru hanya berarti info.
 
@@ -119,14 +129,14 @@ Format angka:
 | `VerdictBanner` | `verdict`, `headline` | Garis kiri 4 px warna status, chip `lg`, headline 20 px |
 | `StatTile` | `label`, `value`, `meaning`, `tag?`, `href?` | Satu angka besar, satu baris arti, opsional tag `Estimasi`/`Demo`. Seluruh kartu adalah link bila `href` ada |
 | `GateRow` | `gate`, `status`, `why`, `evidenceHref` | Nama gate, chip, satu kalimat ≤ 20 kata, link "lihat bukti" |
-| `AttackBar` | `cls`, `det`, `missed`, `status` | Bar 10 segmen ("x dari 10"), angka lolos di kanan, ICMP otomatis `insufficient` |
+| `AttackBar` | `cls`, `det`, `flowDet?`, `missed`, `status` | Bar 10 segmen ("x dari 10" per record), baris kedua kecil "per flow: y dari 10" bila `flowDet` ada, angka record lolos di kanan, ICMP otomatis `insufficient` |
 | `SegmentedControl` | `options[{value,label,disabled,reason}]`, `value`, `onChange` | Opsi nonaktif tetap terlihat dengan tooltip alasan; radiogroup + navigasi panah |
 | `ConfusionGrid` | `labels`, `cm`, `highlightRow?` | Grid CSS, warna ramp sekuensial dinormalisasi per baris (kelas sebenarnya), angka mentah di tooltip, sel ≥ 5% dilabeli |
 | `AlarmItem` | `row`, `onTriage?` | Waktu (mono), jenis tebakan (chip), IP termasking, 3 tombol triase |
 | `FindingCard` | `finding` | Tiga blok: Ditemukan → Yang rusak → Yang kami lakukan, angka kunci besar, link log |
-| `LadderStep` | `index`, `title`, `value`, `delta`, `chart`, `open` | Untuk `/illusion`; satu terbuka pada satu waktu dalam mode presentasi |
+| `LadderStep` | `index`, `title`, `value`, `delta`, `note?`, `chart`, `open`, `tone` | Untuk `/illusion`, 6 kartu. `tone` mengikuti warna kartu abstrak grafis paper: 0 netral, 1 `--leak`, 2 `--fail`, 3–5 palet grafik (biru, oranye, kuning). Satu terbuka pada satu waktu dalam mode presentasi |
 | `ShowMath` | `children` | `<details>` tertutup default, judul "Lihat perhitungan" |
-| `SourceTag` | `kind: estimate \| demo \| ai \| template` | Chip kecil `--info` / abu |
+| `SourceTag` | `kind: estimate \| demo \| ai \| template \| heuristic \| reference` | Chip kecil `--info` / abu |
 | `AskPanel` | `page`, `context` | Drawer kanan 400 px (layar penuh di HP), riwayat sesi, label sumber per jawaban |
 | `Tour` | `steps` | Popover dengan panah ke `data-tour`, tombol Lanjut/Kembali/Lewati, fokus terkunci di popover |
 | `WakeBanner` | | State "membangunkan server" (03 §4) |
@@ -140,17 +150,23 @@ Ikon hanya dari lucide-react. Tidak ada emoji di UI.
 2. **Kata kerja untuk tindakan**: "Setujui pilot", "Minta validasi lokal", bukan "Submit".
 3. **Satu alasan terkuat** di headline; alasan lain di daftar gate.
 4. **Kalimat ≤ 20 kata**, kalimat aktif, tanpa em dash (aturan yang sama dengan paper).
-5. **Jujur soal batas**: ICMP selalu bercatatan; alarm/jam selalu bertag `Estimasi`; aksi tulis bertag `Demo`.
+5. **Jujur soal batas**: ICMP selalu bercatatan; alarm/jam selalu bertag `Estimasi`; ambang gate bertag `Heuristik`; angka paper lain bertag `Rujukan`; aksi tulis bertag `Demo`.
 6. **Dua bahasa setara.** Setiap string lewat `t(en, id)`. Teks ID ditulis sebagai bahasa asli, bukan terjemahan kaku. Istilah yang lazim di NOC Indonesia boleh tetap Inggris (alarm, base station, flow, NOC).
 7. **Tidak ada klaim terlarang** (01 §8).
+8. **"Per flow", bukan "per sesi".** Flow 5-tuple lebih halus daripada sesi. Kata "sesi" hanya untuk sesi capture (blok), uji antar-BS, dan langkah protokol 4 ("Bagi per sesi").
+9. **"Salinan dibuang", bukan "label diperbaiki".** Data B membuang grup A; label lain tidak diubah.
+10. **"BS lain", bukan "lokasi geografis".** Bila ruang cukup, tambahkan "(sesi, hari, dan perangkat penyerang juga berbeda)".
+11. **TTL selalu dua sisi.** Setiap kalimat tentang membuang TTL menyebut serangan yang tertangkap dan alarm palsu yang bertambah.
 
-Contoh (angka ilustratif; angka di UI datang dari API):
+Contoh (angka dari konfigurasi bawaan; di UI angka tetap datang dari API):
 
 | Buruk | Baik |
 |---|---|
-| "XGB F2 P3b macro-F1 0.9023, FPR 0.0002" | "Tidak siap. Dilatih di BS2, diuji di BS1: 9 dari 10 serangan tertangkap, sekitar 3 alarm palsu per jam. Alasan terkuat: skor turun saat pindah lokasi." |
-| "Recall SYNFlood 0.13" | "SYN Flood: 4 dari 10 serangan tertangkap." |
+| "XGB F2 P3b macro-F1 0.9023, FPR 0.0002" | "Tidak siap. Dilatih di BS2, diuji di BS1: 9,2 dari 10 serangan tertangkap, sekitar < 1 alarm palsu per jam. Alasan terkuat: skor turun saat pindah BS." |
+| "Recall SYNFlood 0.13" | "SYN Flood: 4,1 dari 10 serangan tertangkap, per flow hanya 0,3 dari 10." |
 | "Leakage detected" | "Fitur Seq dan Offset membocorkan posisi baris. Model belajar urutan file, bukan serangan." |
+| "Buang TTL agar alarm turun" | "Tanpa TTL, SYN Flood tertangkap, tetapi alarm palsu naik menjadi sekitar 9 per jam." |
+| "Uji per sesi: 0,9715" | "Uji per flow hampir sama dengan uji acak. Flow lebih kecil dari sesi, jadi sesi masih bisa bocor." |
 
 ## 7. Aturan grafik
 
@@ -160,6 +176,8 @@ Contoh (angka ilustratif; angka di UI datang dari API):
 - Sumbu skor dimulai dari 0, kecuali grafik "zoom" yang diberi label "sumbu dipotong".
 - Tooltip menampilkan angka dengan format bahasa aktif dan kunci run.
 - Setiap grafik punya alternatif teks (`aria-label` ringkas + tabel `sr-only`).
+- Konfigurasi dengan 3 *seed* menampilkan titik per *seed* di samping rata-rata bila urutan antar-model bisa berubah (mis. DT vs RF BS2→BS1). Jangan menulis peringkat tetap bila titik *seed* bersilangan.
+- Grafik trade-off TTL selalu berpasangan: deteksi SYN Flood dan alarm palsu/jam di panel yang sama.
 
 ## 8. Gerak
 
@@ -185,6 +203,9 @@ Contoh (angka ilustratif; angka di UI datang dari API):
 - [ ] Setiap angka penelitian bisa diklik ke bukti.
 - [ ] Tag `Estimasi`, `Demo`, `AI`/`Template` terpasang di tempatnya.
 - [ ] Format angka benar di ID dan EN.
+- [ ] Tag `Heuristik` di ambang gate dan `Rujukan` di angka 99,48%.
+- [ ] Layar Kesiapan default cocok dengan `paper/script/figures/fig_niddgate_ui.png` (angka, urutan section, warna status).
+- [ ] Tidak ada "per sesi" untuk P2-flow, "label diperbaiki", atau peringkat tetap DT/RF (grep di Task 23).
 - [ ] **Tes 5 detik** lulus di halaman Kesiapan.
 - [ ] 375 px: tanpa scroll horizontal, tombol ≥ 44 px, angka KPI ≥ 28 px.
 - [ ] Lighthouse mobile Accessibility ≥ 90.

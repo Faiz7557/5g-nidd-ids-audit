@@ -2,12 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Model operasi (wajib, lihat [README §2](README.md)):** Orkestrator = Claude Opus 5.5, effort High (sesi utama). Setiap task memberi tahu peran pelaksananya:
-> - **[Sonnet]** = subagent `nidd-executor` (Claude Sonnet 5.5, effort Medium);
-> - **[Haiku]** = subagent `nidd-light` (Claude Haiku 5.5, effort High);
-> - **[Opus]** = Orkestrator sendiri.
+> **Model operasi (wajib, lihat [README §2](README.md)):** setiap task memberi tahu peran pelaksananya.
 >
-> Orkestrator me-review setiap task sebelum task berikutnya di jalur yang sama dimulai.
+> | Tag | Peran | Model · effort | Cara menjalankan |
+> |---|---|---|---|
+> | **[Opus]** | Orkestrator | Claude Opus 5.5 (`claude-opus-5-5`) · **High** | Sesi utama Claude Code. Memecah, mengirim, me-review, mengintegrasikan, dan memegang dokumen spec |
+> | **[Sonnet]** | Eksekutor | Claude Sonnet 5.5 (`claude-sonnet-5-5`) · **Medium** | Subagent `nidd-executor`, satu task per dispatch, templat README §2.3 |
+> | **[Haiku]** | Ringan | Claude Haiku 5.5 (`claude-haiku-5-5`) · **High** | Subagent `nidd-light`, satu task per dispatch; tidak menyentuh logika atau angka |
+>
+> Orkestrator me-review setiap task sebelum task berikutnya di jalur yang sama dimulai. Ringkasan penugasan per task ada di §4.
+>
+> **Versi 2 (1 Des 2026):** task disesuaikan dengan paper v2 (lihat README §5). Task yang berubah: 2, 3, 4, 6, 8, 14, 15, 16, 17, 18, 23, 26.
 
 **Goal:** Membangun NIDD Gate, dashboard web + API yang menilai kesiapan IDS 5G-NIDD dipasang di base station lain, dari hasil 243 run penelitian.
 
@@ -30,6 +35,8 @@
 - Ukuran artefak: tiap file < 50 MB, total `dashboard/artifacts/` < 150 MB (02 §10).
 - Data mentah `data/` tidak pernah di-commit. Tes yang butuh data mentah diberi `@pytest.mark.data` dan di-skip otomatis bila `data/5gnidd_resmi/extract/BTS1_BTS2_fields_preserved.csv` tidak ada.
 - Pesan commit atas nama pemilik repo saja: **tanpa** baris `Co-Authored-By` Claude dan tanpa "Generated with Claude" (hook lokal pengguna menolak commit seperti itu).
+- **Paritas paper (NFR-09):** vonis 16 konfigurasi harus sama dengan 02 §5.6. Tes paritas tidak boleh dilonggarkan untuk membuat build hijau; selisih = BLOCKED, laporkan ke Orkestrator.
+- Copy mengikuti pembingkaian paper v2: "per flow" bukan "per sesi", "salinan dibuang" bukan "label diperbaiki", TTL selalu disebut dua sisinya, tidak ada peringkat tetap DT/RF (01 §8, 04 §6).
 
 ## Review Focus
 
@@ -38,6 +45,8 @@
 3. **CSV dari Excel Windows** (BOM, CRLF, pemisah `;`): BOM dan CRLF diterima; pemisah `;` gagal di U1 dengan pesan yang menyebut pemisah. Tes: Task 10.
 4. **Ganti bahasa di tengah alur**: konfigurasi di URL tetap, angka berganti format (`0,9023` ↔ `0.9023`). Tes: Task 14.
 5. **Beberapa upload bersamaan dan upload gagal di tengah**: job ketiga `queued` lalu selesai; file temp tetap terhapus saat job gagal. Tes: Task 10.
+6. **Penilai mencocokkan layar dengan paper**: layar Kesiapan default sama dengan `fig_niddgate_ui`, dan tabel vonis sama dengan Tabel 5.1. Tes: Task 8 (`test_parity.py`) dan Task 14 (e2e angka default).
+7. **Konfigurasi data A**: alarm/jam tampil "tidak dihitung" dengan alasan, slider anggaran nonaktif, vonis tetap keluar. Tes: Task 6 dan Task 14.
 
 ---
 
@@ -55,7 +64,7 @@ dashboard/
 │  │        upload/{__init__,validate,checks,predict,jobs}.py
 │  │        ai/{__init__,facts,client,guard,templates}.py
 │  ├─ tests/  conftest.py test_readiness_engine.py test_meta.py test_readiness_api.py test_evidence_api.py
-│  │          test_replay_actions.py test_upload_checks.py test_upload_api.py test_ai.py
+│  │          test_parity.py test_replay_actions.py test_upload_checks.py test_upload_api.py test_ai.py
 │  ├─ Dockerfile  .env.example
 ├─ artifacts/  nidd.db  models/*.joblib  samples/sample_bs{1,2}.csv
 ├─ deploy/  __init__.py push_space.py space_README.md
@@ -95,6 +104,19 @@ Sign-off (R-H) di Task 14 butuh endpoint Task 9. Di M1, Task 14 merender R-H han
 | R · Rilis | 25 → 26 | 25 setelah M1; 26 terakhir |
 
 Paling banyak tiga subagent berjalan bersamaan (mis. D, E, W di awal). Set file antar-jalur tidak beririsan. Dokumen `docs/prototype/*` hanya diubah Orkestrator.
+
+## 4. Ringkasan penugasan
+
+| Peran | Model · effort | Task | Review Opus khusus |
+|---|---|---|---|
+| Eksekutor | Sonnet 5.5 · Medium | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25 | Ketat: 6 (ambang = 02 §5), 8 (paritas = 02 §5.6), 10 (keamanan upload), 11 (guard AI) |
+| Ringan | Haiku 5.5 · High | 23 (copy + i18n), 24 (CI) | Grep klaim terlarang dan istilah 04 §6 |
+| Orkestrator | Opus 5.5 · High | Dispatch dan review semua task, 26 (freeze), sinkronisasi dokumen bila paper berubah | Gladi jalur demo, cocokkan dengan paper |
+
+Aturan alih tugas:
+- Eksekutor BLOCKED dua kali pada task yang sama → Orkestrator memecah ulang task atau mengerjakannya sendiri.
+- Task Ringan yang ternyata menyentuh logika, ambang, SQL, atau angka → dialihkan ke Eksekutor.
+- Paper dibangun ulang dengan hasil Kaggle baru → Orkestrator menjalankan `python paper/script/readiness.py`, memperbarui 02 §5.6 dan angka di 01 §7, lalu mengirim ulang Task 2 dan 8 (tes saja) ke Eksekutor.
 
 ---
 
@@ -192,6 +214,17 @@ def test_headline_numbers(db):
     det = lambda k: round(q(db, "select det from run_summary_class where config_key=? and cls='SYNFlood'", k), 4)
     assert det("B|F2|P3b|xgb|bin") == 0.4009
     assert det("B|F3|P3b|xgb|bin") == 0.9996
+    # angka paper v2
+    assert round(q(db, "select flow_macro_f1 from run_summary where config_key='B|F2|P3b|xgb|9c'"), 4) == 0.8359
+    assert round(q(db, "select flow_rec from run_summary_class where config_key='B|F2|P3b|xgb|9c' and cls='SYNFlood'"), 4) == 0.0337
+    assert round(q(db, "select macro_f1_noicmp from run_summary where config_key='B|F2|P2flow|xgb|9c'"), 4) == 0.9934
+    flow_fpr = lambda k: q(db, "select flow_fpr from run_summary where config_key=?", k)
+    assert flow_fpr("B|F3|P3b|xgb|bin") > 10 * flow_fpr("B|F2|P3b|xgb|bin")   # TTL dua sisi
+
+def test_xgb_lowest_every_seed(db):
+    per_rep = lambda m: [r[0] for r in db.execute(
+        "select macro_f1 from runs where config_key=? order by rep", (f"B|F2|P3b|{m}|9c",))]
+    assert all(x < min(d, r) for x, d, r in zip(per_rep("xgb"), per_rep("dt"), per_rep("rf")))
 
 def test_nan_becomes_null(db):
     assert q(db, "select count(*) from runs where target='bin' and macro_f1_noicmp is null") > 0
@@ -223,7 +256,7 @@ def test_meta(db):
 
 **Interfaces:**
 - Consumes: `paths.REPO`, `paths.KAGGLE / "audit.json"`, `load.FEATS`, `load.CLASSES`
-- Produces: `audit_seed.seed(con) -> None`, mengisi `classes`, `feature_sets`, `data_versions`, `audit_findings`, `pitfalls`, `datasheet`
+- Produces: `audit_seed.seed(con) -> None`, mengisi `classes`, `feature_sets`, `data_versions`, `audit_findings`, `pitfalls`, `protocol_steps`, `datasheet`
 
 - [ ] **Step 1: Tulis tes gagal**:
 
@@ -235,6 +268,21 @@ def test_findings(db):
     assert vals["F2"] == 281529 and vals["F5"] == 88.26 and vals["F7"] == 374947
     for _, _, src in rows:
         assert (paths.REPO / src.split(" ")[0]).exists(), src
+
+def test_findings_framing(db):            # pembingkaian paper v2 (01 §8)
+    text = " ".join(r[0] for r in db.execute("select found_id||breaks_id||did_id from audit_findings"))
+    assert "diperbaiki" not in text and "uji per sesi" not in text
+    f8 = db.execute("select breaks_id from audit_findings where id='F8'").fetchone()[0]
+    assert "alarm" in f8.lower()
+
+def test_protocol(db):
+    rows = db.execute("select n, enforced_by from protocol_steps order by n").fetchall()
+    assert [r[0] for r in rows] == [1, 2, 3, 4, 5, 6]
+    assert "G4" in json.loads(rows[4][1]) and json.loads(rows[0][1]) == []
+
+def test_limitations(db):
+    body = db.execute("select body_id from datasheet where section='limitations'").fetchone()[0]
+    assert "sesi" in body and "PCAP" in body
 
 def test_classes_and_icmp(db):
     assert [r[0] for r in db.execute("select name from classes order by id")] == load.CLASSES
@@ -255,10 +303,11 @@ def test_bilingual_not_empty(db):
 ```
 
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
-- [ ] **Step 3: Implementasikan `audit_seed.py`** dengan isi tabel 05 §2.4–§2.5.
-  - Teks *found/breaks/did* diambil dari `Audit_Data_Resmi_dan_Pengembangan_Ide_5G-NIDD.md` §1 dan §3.
+- [ ] **Step 3: Implementasikan `audit_seed.py`** dengan isi tabel 05 §2.4–§2.5 (termasuk `protocol_steps`).
+  - Teks *found/breaks/did* diambil dari `Audit_Data_Resmi_dan_Pengembangan_Ide_5G-NIDD.md` §1 dan §3, lalu disesuaikan dengan catatan kolom "Angka kunci" 05 §2.5 dan paper v2 bab IV (`paper/script/content.py`, bagian `# ===== IV. RESULT`).
+  - Protokol 6 langkah dari `paper/script/figures.py` fungsi `fig_checklist`.
   - Kalimat ≤ 20 kata, tanpa em dash.
-  - Datasheet 7 seksi dari `Elaborasi_Topik2_5G-NIDD.md` §5–§6.
+  - Datasheet 7 seksi dari `Elaborasi_Topik2_5G-NIDD.md` §5–§6; seksi `collection` menyebut NSA opsi 3a dan titik baca setelah GTP-U di sisi MEC (paper 2.1.1, 5.5); seksi `limitations` = lima butir paper 5.7.
 - [ ] **Step 4: Jalankan.** Expected: lulus.
 - [ ] **Step 5: Commit** `feat(pipeline): seed audit findings, classes, feature sets`.
 
@@ -272,16 +321,16 @@ def test_bilingual_not_empty(db):
 
 **Interfaces:**
 - Consumes: `load.read_official`, `load.version_b`
-- Produces: `rates.compute(df) -> dict[str, float]` dengan kunci `capture_hours_bs{n}`, `benign_records_per_hour_{A,B}_bs{n}`, `benign_flows_per_hour_{A,B}_bs{n}`
-- Produces: `rates.FALLBACK: dict[str, float]` (nilai 02 §4; kunci A memakai nilai yang dihitung saat Task 4 dijalankan di laptop tim) dan `rates.write(con, values: dict, source: str) -> None`
+- Produces: `rates.compute(df) -> dict[str, float]` dengan kunci `capture_hours_bs{n}`, `benign_records_per_hour_B_bs{n}`, `benign_flows_per_hour_B_bs{n}` (hanya data B, 02 §4)
+- Produces: `rates.FALLBACK: dict[str, float]` (nilai 02 §4) dan `rates.write(con, values: dict, source: str) -> None`
 
 - [ ] **Step 1: Tulis tes gagal**:
 
 ```python
 def test_fixture_hours(mini):
     r = rates.compute(mini)
-    assert r["capture_hours_bs1"] > 0
-    assert r["benign_records_per_hour_A_bs1"] > r["benign_records_per_hour_B_bs1"]
+    assert r["capture_hours_bs1"] > 0 and r["benign_flows_per_hour_B_bs1"] > 0
+    assert not any("_A_" in k for k in r)            # data A tidak diberi laju
 
 @pytest.mark.data
 def test_real_rates(full):          # full = load.read_official(paths.RAW_CSV), scope session
@@ -370,13 +419,14 @@ def test_mask_ip_stable():
 **Interfaces:**
 - Produces (dataclass `frozen=True`):
   - `Cfg(model, feat, data, train_bs, target)` dengan properti `cross_scen` (`"P3a"`/`"P3b"`), `test_bs`, `cross_key`, `lab_key`
-  - `Metrics(macro_f1, flow_macro_f1, fpr, flow_fpr, det: dict[str, float], rec: dict[str, float], n: dict[str, int])`
+  - `Metrics(macro_f1, flow_macro_f1, fpr, flow_fpr, det: dict[str, float], rec: dict[str, float], flow_rec: dict[str, float | None], n: dict[str, int])`
   - `Evidence(cross: Metrics, lab: Metrics | None, feat_has_position: bool, feat_has_ttl: bool)`
   - `Rates(records_per_hour: float, flows_per_hour: float)`
   - `GateResult(id, status, value, threshold, why: dict[str, str])`
-  - `ClassResult(cls, det, rec, n, missed, caught_in_10, status)`
+  - `ClassResult(cls, det, rec, flow_rec, n, missed, caught_in_10, status)`
   - `Assessment(verdict, headline: dict[str, str], gates: list[GateResult], classes: list[ClassResult], kpis: dict, reasons: list[dict])`
-- Produces: `assess(cfg: Cfg, ev: Evidence, rates: Rates, budget: float = 10.0) -> Assessment`, `THRESHOLDS: dict`
+- Produces: `assess(cfg: Cfg, ev: Evidence, rates: Rates | None, budget: float = 10.0) -> Assessment`. `rates=None` untuk data A → alarm/jam `None` (02 §5.3)
+- Produces: `THRESHOLDS: dict`, `JUDGED: tuple[str, ...]` (7 kelas serangan tanpa ICMP, 02 §5.1)
 - Produces: `i18n.verdict_label(v: str, lang: str) -> str`, `i18n.headline(...) -> dict[str, str]`, `i18n.num(x: float, digits: int, lang: str) -> str`
 
 - [ ] **Step 1: Tulis tes gagal.**
@@ -393,7 +443,16 @@ def test_reference_case(ev_ref):
     assert abs(g["G3"].value - 0.0664) < 1e-4 and abs(g["G4"].value - 0.0941) < 1e-4
     assert a.verdict == "not_ready" and a.reasons[0]["ref"] == "G4"
     assert a.headline["id"].startswith("Tidak siap.") and "BS2" in a.headline["id"] and "BS1" in a.headline["id"]
-    assert a.headline["en"].startswith("Not ready.")
+    assert a.headline["en"].startswith("Not ready.") and "< 1" in a.headline["id"]
+
+def test_data_a_has_no_alarm_rate(ev_ref):
+    a = assess(Cfg("xgb", "F2", "A", 2, "9c"), ev_ref, None, 10)
+    assert a.kpis["false_alarms_per_hour_flow"] is None and a.verdict == "not_ready"
+    assert "tidak dihitung" in a.headline["id"]
+
+def test_na_gate_blocks_ready(ev_clean):           # aturan gate N/A (02 §5.4 butir 2)
+    a = assess(Cfg("xgb", "F3", "B", 2, "bin"), replace(ev_clean, lab=None), Rates(1, 1))
+    assert a.verdict == "validate" and a.reasons[-1]["ref"] == "G4"
 
 def test_position_and_labels_fail(ev_ref):
     gates = lambda c, e: {x.id: x.status for x in assess(c, e, Rates(1, 1)).gates}
@@ -430,8 +489,9 @@ def test_class_thresholds(ev_clean):
   - `kpis.caught_in_10` = rata-rata det kelas serangan selain ICMP, × 10.
   - Templat headline di `i18n.py` (02 §5.4).
   - Teks `why` per gate: satu kalimat ≤ 20 kata per bahasa.
-- [ ] **Step 4: Jalankan.** Expected: 7 passed.
-- [ ] **Step 5: Review Opus**: cocokkan setiap ambang dengan 02 §5.2; pastikan modul tanpa I/O.
+  - Ambang dan urutan aturan dibandingkan baris demi baris dengan `paper/script/readiness.py` (dibaca, tidak diimpor).
+- [ ] **Step 4: Jalankan.** Expected: 9 passed.
+- [ ] **Step 5: Review Opus**: cocokkan setiap ambang dengan 02 §5.2 dan `paper/script/readiness.py`; pastikan modul tanpa I/O; satu-satunya perbedaan yang boleh adalah aturan gate N/A.
 - [ ] **Step 6: Commit** `feat(api): pure readiness engine with gates and verdict`.
 
 ---
@@ -463,7 +523,8 @@ def test_meta(client):
     m = client.get("/meta").json()
     assert m["counts"] == {"runs": 243, "configs": 79}
     assert len(m["classes"]) == 9 and m["dataset"]["license"] == "CC BY 4.0"
-    assert m["rates"]["B"]["bs1"]["flows_per_hour"] > 0
+    assert m["rates"]["B"]["bs1"]["flows_per_hour"] > 0 and "A" not in m["rates"]
+    assert m["thresholds_calibrated"] is False
 
 def test_db_is_readonly():
     with pytest.raises(sqlite3.OperationalError):
@@ -493,12 +554,12 @@ def test_error_shape(client):
 **Files:**
 - Create: `dashboard/api/app/routers/readiness.py`, `evidence.py`, `audit.py`, `models.py`
 - Modify: `dashboard/api/app/schemas.py`, `dashboard/api/app/main.py`
-- Create: `dashboard/api/tests/test_readiness_api.py`, `dashboard/api/tests/test_evidence_api.py`
+- Create: `dashboard/api/tests/test_readiness_api.py`, `dashboard/api/tests/test_evidence_api.py`, `dashboard/api/tests/test_parity.py`
 
 **Interfaces:**
 - Consumes: `readiness.assess`, `db.ro`, `db.meta`
 - Produces: `routers.readiness.evidence_for(cfg: Cfg) -> Evidence | None` (dipakai Task 9 dan 11)
-- Produces: `routers.readiness.rates_for(cfg: Cfg) -> Rates`
+- Produces: `routers.readiness.rates_for(cfg: Cfg) -> Rates | None` (`None` untuk data A)
 - Produces: `routers.readiness.assess_cfg(cfg: Cfg, budget: float, lang: str) -> schemas.Assessment | None`
 - Produces: `routers.readiness.parse_key(cross_key: str) -> Cfg` (raise 422 bila tidak valid)
 - Produces: endpoint 05 §4.2–§4.4 dengan model respons di `schemas.py`
@@ -510,12 +571,20 @@ def test_all(client):
     r = client.get("/readiness/all?budget=10").json()
     assert len(r["items"]) == 120 and sum(i["available"] for i in r["items"]) == 34
     assert r["default"] == {"model": "xgb", "feat": "F2", "data": "B", "train_bs": 2, "target": "9c"}
+    assert r["counts"] == {"ready": 0, "validate": 11, "not_ready": 23}      # 02 §5.5
 
-def test_reference(client):
+def test_reference(client):                     # = fig_niddgate_ui paper
     a = client.get("/readiness?model=xgb&feat=F2&data=B&train_bs=2&target=9c&budget=10").json()
     assert a["verdict"] == "not_ready" and a["cross_key"] == "B|F2|P3b|xgb|9c"
     assert a["kpis"]["false_alarms_per_hour_flow"] == pytest.approx(
         a["raw"]["cross"]["flow_fpr"] * a["raw"]["rates"]["flows_per_hour"])
+    assert a["kpis"]["false_alarms_per_hour_flow"] < 1 and round(a["kpis"]["caught_in_10"], 1) == 9.2
+    syn = next(c for c in a["classes"] if c["cls"] == "SYNFlood")
+    assert round(syn["flow_rec"], 4) == 0.0337
+
+def test_data_a_alarm_null(client):
+    a = client.get("/readiness?model=xgb&feat=F2&data=A&train_bs=2&target=9c").json()
+    assert a["kpis"]["false_alarms_per_hour_flow"] is None and a["raw"]["rates"] is None
 
 def test_unavailable(client):
     r = client.get("/readiness?model=dt&feat=F3&data=B&train_bs=2&target=9c")
@@ -526,30 +595,61 @@ def test_bad_params(client):
     assert client.get("/readiness/all?budget=-5").status_code == 422
 
 def test_illusion(client):
-    s = {x["id"]: x for x in client.get("/illusion").json()["steps"]}
+    steps = client.get("/illusion").json()["steps"]
+    assert [x["id"] for x in steps] == ["reported", "leak", "labels", "clean", "site", "ttl"]
+    s = {x["id"]: x for x in steps}
+    assert s["reported"]["source"] == "reference" and round(s["reported"]["after"]["value"], 4) == 0.9948
     assert round(s["leak"]["after"]["value"], 4) == 0.9812
     assert round(s["labels"]["before"]["value"], 4) == 0.7685 and round(s["labels"]["after"]["value"], 4) == 0.7653
-    assert round(s["unit"]["after"]["value"], 4) == 0.9715 and round(s["site"]["after"]["value"], 4) == 0.9023
+    assert round(s["clean"]["after"]["value"], 4) == 0.9964 and round(s["site"]["after"]["value"], 4) == 0.9023
     assert round(s["ttl"]["before"]["value"], 4) == 0.4009 and round(s["ttl"]["after"]["value"], 4) == 0.9996
+    assert all(x["note"] for x in steps)
 
 def test_run_detail_url_encoded(client):
     key = client.get("/evidence/configs?scen=P3b&data=B&feat=F1&model=xgb").json()[0]["rep0_key"]
     r = client.get("/evidence/runs/" + urllib.parse.quote(key, safe="")).json()
-    assert r["run"]["key"] == key and len(r["classes"]) == 9
+    assert r["run"]["key"] == key and len(r["classes"]) == 9 and len(r["seeds"]) == r["summary"]["runs"]
 
 def test_findings(client):
     assert [f["id"] for f in client.get("/audit/findings").json()] == [f"F{i}" for i in range(1, 9)]
     assert len(client.get("/audit/pitfalls").json()) == 6
+    assert [p["n"] for p in client.get("/audit/protocol").json()] == [1, 2, 3, 4, 5, 6]
+```
+
+  `test_parity.py` (NFR-09) memuat 16 baris 02 §5.6 sebagai data, bukan impor dari `paper/`:
+
+```python
+PAPER = [  # (model, feat, data, train_bs, "G1..G5", worst_cls, worst_det, alarms_or_None, verdict)
+    ("xgb", "F1", "A", 1, "ffpnf", "UDPFlood", 0.6401, None, "not_ready"),
+    # ... 14 baris lain persis 02 §5.6 (p/w/f/n = pass/warn/fail/na) ...
+    ("xgb", "Fsrc", "B", 2, "pppff", "SYNFlood", 0.4109, 3.5, "not_ready"),
+]
+CODE = {"p": "pass", "w": "warn", "f": "fail", "n": "na"}
+
+@pytest.mark.parametrize("m,f,d,tb,gates,wc,wd,alarms,verdict", PAPER)
+def test_matches_paper_table_5_1(client, m, f, d, tb, gates, wc, wd, alarms, verdict):
+    a = client.get(f"/readiness?model={m}&feat={f}&data={d}&train_bs={tb}&target=9c&budget=10").json()
+    assert [g["status"] for g in sorted(a["gates"], key=lambda g: g["id"])] == [CODE[c] for c in gates]
+    judged = [c for c in a["classes"] if c["status"] != "insufficient" and c["cls"] != "Benign"]
+    worst = min(judged, key=lambda c: c["det"])
+    assert worst["cls"] == wc and abs(worst["det"] - wd) < 5e-4
+    got = a["kpis"]["false_alarms_per_hour_flow"]
+    assert (got is None) if alarms is None else abs(got - alarms) < 0.05
+    assert a["verdict"] == verdict
+
+def test_paper_totals():
+    assert sum(r[-1] == "validate" for r in PAPER) == 8 and sum(r[-1] == "not_ready" for r in PAPER) == 8
 ```
 
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
 - [ ] **Step 3: Implementasikan.**
-  - `/readiness/all` mengiterasi 3 × 5 × 2 × 2 × 2 kombinasi dan memanggil `assess_cfg`; cache di memori per `(budget, lang)`.
-  - `alternatives` = 3 config tersedia lain dengan data dan arah yang sama, urut vonis (ready > validate > not_ready) lalu deteksi minimum.
+  - `/readiness/all` mengiterasi 3 × 5 × 2 × 2 × 2 kombinasi dan memanggil `assess_cfg`; cache di memori per `(budget, lang)`; menambah `counts`.
+  - `alternatives` = 3 config tersedia lain dengan data, arah, dan target yang sama, urut vonis (ready > validate > not_ready) lalu deteksi minimum.
   - `/readiness/report` menambah `Content-Disposition: attachment; filename="nidd-gate-<cross_key>.json"` (`|` → `_`).
-  - `/illusion` mengikuti tabel 05 §4.3.
+  - `/illusion` mengikuti tabel 05 §4.3; satu-satunya angka konstanta adalah 0,9948 (kartu `reported`) dengan komentar `# source:`.
+  - `/evidence/runs/{key}` menambah `seeds`; `/audit/protocol` membaca `protocol_steps`.
   - `/models` membaca `model_registry`; bila kosong (build `--skip-models`) mengembalikan `[]`.
-- [ ] **Step 4: Jalankan.** Expected: lulus.
+- [ ] **Step 4: Jalankan.** Expected: lulus, termasuk 16 kasus `test_parity.py`. Bila satu kasus paritas gagal: jangan ubah ambang atau data acuan; laporkan BLOCKED dengan baris yang berbeda.
 - [ ] **Step 5: Commit** `feat(api): readiness, illusion, evidence, audit, model endpoints`.
 
 ---
@@ -856,12 +956,25 @@ test("cfg defaults on garbage", () => {
 - [ ] **Step 1: Tulis e2e gagal**:
 
 ```ts
-test("default is not ready, removing TTL changes the verdict", async ({ page }) => {
+test("default matches the paper figure", async ({ page }) => {   // fig_niddgate_ui
   await page.goto("/");
   await expect(page.getByTestId("verdict")).toContainText("Tidak siap");
+  await expect(page.getByTestId("kpi")).toContainText("9,2");
+  await expect(page.getByTestId("kpi")).toContainText("< 1");
+  await expect(page.getByTestId("kpi")).toContainText("2 dari 5");
+  await expect(page.getByTestId("gates")).toContainText("Heuristik");
+});
+test("removing TTL changes the verdict and raises alarms", async ({ page }) => {
+  await page.goto("/");
   await page.getByRole("radio", { name: /tanpa TTL/i }).click();
   await expect(page).toHaveURL(/feat=F3/);
   await expect(page.getByTestId("gate-G5")).toContainText("Lolos");
+  await expect(page.getByTestId("verdict")).toContainText("Validasi dulu");
+});
+test("original data shows no alarm rate", async ({ page }) => {
+  await page.goto("/?data=A");
+  await expect(page.getByTestId("kpi")).toContainText("tidak dihitung");
+  await expect(page.getByRole("slider")).toBeDisabled();
 });
 test("unavailable options are disabled with a reason", async ({ page }) => {
   await page.goto("/?model=dt");
@@ -888,7 +1001,7 @@ test("operator cannot sign off", async ({ page, context }) => {
   - KPI skor memakai titik desimal (`/0\.9\d{3}/`);
   - `html` punya `lang="en"`.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
-- [ ] **Step 3: Implementasikan** section R-A s/d R-I sesuai 03 §3.1.
+- [ ] **Step 3: Implementasikan** section R-A s/d R-J sesuai 03 §3.1. Buka `paper/script/figures/fig_niddgate_ui.png` sebagai rujukan visual (urutan, warna status, isi KPI); `data-testid="gates"` pada wadah R-D.
   - Server component mengambil `/readiness/all` sekali.
   - Client view memilih item dari URL tanpa fetch ulang; perubahan budget di-debounce 250 ms lalu fetch ulang.
   - "Vonis terakhir" disimpan di localStorage untuk sidebar.
@@ -908,12 +1021,14 @@ test("operator cannot sign off", async ({ page, context }) => {
 - Consumes: `GET /illusion`, `LadderStep`, chart Task 13
 
 - [ ] **Step 1: Tulis e2e gagal** di `pages.spec.ts`:
-  - `/illusion` menampilkan 5 anak tangga;
-  - tombol "Lanjut" membuka anak tangga 2 dan menutup anak tangga 1;
-  - anak tangga 1 memuat teks `98,12%`;
-  - setiap angka utama punya link ke `/evidence/`.
+  - `/illusion` menampilkan 6 kartu (`reported` sampai `ttl`);
+  - kartu 0 bertag "Rujukan" dan tidak punya link `/evidence/`;
+  - tombol "Lanjut" membuka kartu berikutnya dan menutup kartu sebelumnya;
+  - kartu `leak` memuat teks `98,12%`; kartu `ttl` memuat kata "alarm";
+  - setiap angka utama kartu 1–5 punya link ke `/evidence/`;
+  - I-D menampilkan "0" untuk Siap.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
-- [ ] **Step 3: Implementasikan** I-A s/d I-D (03 §3.2). Panah kiri/kanan menggerakkan anak tangga (mode presentasi).
+- [ ] **Step 3: Implementasikan** I-A s/d I-E (03 §3.2), dengan `/readiness/all` untuk I-D. Rujukan visual: `paper/script/figures/fig_abstract.png`. Panah kiri/kanan menggerakkan kartu (mode presentasi).
 - [ ] **Step 4: Jalankan.** Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): illusion ladder page`.
 
@@ -926,15 +1041,17 @@ test("operator cannot sign off", async ({ page, context }) => {
 - Modify: `dashboard/web/e2e/pages.spec.ts`
 
 **Interfaces:**
-- Consumes: `GET /audit/findings`, `/audit/pitfalls`, `/audit/datasheet`, `/meta` (`data_versions`), `FindingCard`, `REPO_URL`
+- Consumes: `GET /audit/findings`, `/audit/pitfalls`, `/audit/protocol`, `/audit/datasheet`, `/meta` (`data_versions`, `source_sha256`), `FindingCard`, `REPO_URL`
 
 - [ ] **Step 1: Tulis e2e gagal**:
   - 8 kartu dengan id `F1`–`F8`;
   - `/trust#F8` menggulir ke kartu F8;
   - link log berbentuk `${REPO_URL}/blob/main/<source_path>`;
-  - checklist pitfall berisi 6 baris.
+  - `#protocol` berisi 6 langkah, langkah 5 menyebut G4;
+  - checklist pitfall berisi 6 baris;
+  - `#limits` berisi 5 butir.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
-- [ ] **Step 3: Implementasikan** T-A s/d T-E (03 §3.3).
+- [ ] **Step 3: Implementasikan** T-A s/d T-G (03 §3.3).
 - [ ] **Step 4: Jalankan.** Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): data trust page`.
 
@@ -954,10 +1071,12 @@ test("operator cannot sign off", async ({ page, context }) => {
   - klik baris membuka `/evidence/<key>`;
   - run yang punya confusion matrix menampilkan grid 9 × 9;
   - `?row=SYNFlood` menyorot baris SYN Flood;
-  - `/models/xgb-F3-bs2` menampilkan section "Kelemahan yang diketahui" (di-skip bila `/models` kosong);
+  - detail `B|F2|P3b|0|rf|9c` menampilkan 3 nilai per *seed*;
+  - `/evidence#verdicts` menampilkan 16 baris dan tidak ada vonis "Siap";
+  - `/models/xgb-F3-bs2` menampilkan section "Kelemahan yang diketahui" yang menyebut *evasion* (di-skip bila `/models` kosong);
   - di 375 px tidak ada `table` yang terlihat (tampilan kartu).
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
-- [ ] **Step 3: Implementasikan** E-A s/d E-D (03 §3.5) dan 03 §3.7.
+- [ ] **Step 3: Implementasikan** E-A s/d E-E (03 §3.5) dan 03 §3.7. E-E memfilter `/readiness/all` ke 16 konfigurasi 02 §5.6 (daftar kunci di `web/lib/cfg.ts`, ditandai `// source: 02_TRD §5.6`).
 - [ ] **Step 4: Jalankan.** Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): evidence explorer, run detail, model cards`.
 
@@ -975,6 +1094,7 @@ test("operator cannot sign off", async ({ page, context }) => {
 - [ ] **Step 1: Tulis e2e gagal**:
   - di kecepatan 60× selama 3 detik, feed berisi ≥ 1 alarm dan penghitung jam bertambah;
   - ganti fitur ke "46 fitur" mengulang dari awal (penghitung kembali 0);
+  - toggle TTL menampilkan dua angka berdampingan: SYN Flood lolos dan alarm palsu/jam (dari `/replay/summary` kedua model);
   - peran operator bisa menekan "Palsu", lalu ringkasan triase naik 1;
   - peran manager tidak melihat tombol triase.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
@@ -1082,7 +1202,9 @@ test("operator cannot sign off", async ({ page, context }) => {
   - tanpa em dash: `grep -rn "—" dashboard/web/app dashboard/web/components dashboard/api/app dashboard/pipeline` harus kosong;
   - kalimat ≤ 20 kata;
   - istilah model hanya di `ShowMath` dan Bukti;
-  - tidak ada klaim terlarang 01 §8.
+  - tidak ada klaim terlarang 01 §8. Grep minimal (semua harus kosong, kecuali di komentar yang menjelaskan larangan):
+    `grep -rniE "uji per sesi|skor per sesi|macro-F1 per sesi|per-session test|diperbaiki|label(s)? fixed|lokasi geografis|selalu gagal|99,33|0,9686|DT > RF|DT lebih baik" dashboard/web/app dashboard/web/components dashboard/api/app dashboard/pipeline`. ("Bagi per sesi" di langkah protokol 4 sah, karena memang menyuruh memisahkan sesi.)
+  - setiap kalimat yang menyebut membuang TTL juga menyebut alarm (04 §6 butir 11).
 - [ ] **Step 3: Jalankan** `python -m pipeline.build --skip-models` (bila `audit_seed.py` berubah), `python -m pytest pipeline/tests api/tests -q`, lalu `npm run lint && npx vitest run && npm run test:e2e`. Expected: lulus; tes angka tetap hijau.
 - [ ] **Step 4: Commit** `chore(copy): bilingual copy audit`.
 
@@ -1130,6 +1252,7 @@ test("operator cannot sign off", async ({ page, context }) => {
 
 - [ ] **Step 1: Cakupan spec.** Centang setiap FR/NFR di 01 §5–§6 terhadap task dan tes yang membuktikannya. Yang belum tercakup → task baru.
 - [ ] **Step 2: Angka.** Bandingkan setiap angka di jalur demo dengan 05 §6 (buka `results.jsonl` dan `headline.json`).
+- [ ] **Step 2b: Paritas paper.** Jalankan `python paper/script/readiness.py` dan bandingkan keluarannya dengan `/evidence#verdicts`. Letakkan screenshot Kesiapan default di samping `paper/script/figures/fig_niddgate_ui.png`; angka dan status harus sama.
 - [ ] **Step 3: Checklist 04 §10** di desktop dan 375 px.
 - [ ] **Step 4: Keamanan.** Periksa 02 §7 baris per baris. `git grep -n "sk-"` harus kosong, dan `.env` tidak terlacak.
 - [ ] **Step 5: Jalankan semua perintah verifikasi** README §2.2. Expected: semua lulus.

@@ -1,6 +1,16 @@
 # 05 · Backend Schema Document: NIDD Gate
 
-> **Agent-driven.** Dokumen ini adalah **kontrak**. Orkestrator (Opus 5.5 High) satu-satunya yang boleh mengubahnya; perubahan dicatat di README §4 dan diumumkan ke task yang terdampak. Eksekutor pipeline (Sonnet 5.5 Medium) menulis tabel persis seperti §2–§3. Eksekutor API (Sonnet 5.5 Medium) membuat model pydantic persis seperti §4. Eksekutor web membuat tipe dari `/openapi.json` (`openapi-typescript`), bukan menulis tipe tangan. Ringan (Haiku 5.5 High) mengisi teks bilingual di §2.5 dan boleh menulis fixture sesuai bentuk di sini.
+> **Agent-driven.** Dokumen ini adalah **kontrak**.
+>
+> | Peran | Model · effort | Hak atas dokumen ini | Bagian yang dibaca |
+> |---|---|---|---|
+> | Orkestrator | Claude Opus 5.5 · High | Pemilik tunggal. Perubahan dicatat di README §4 dan diumumkan ke task yang terdampak | Seluruh dokumen; §6 saat review angka |
+> | Eksekutor pipeline (`nidd-executor`) | Claude Sonnet 5.5 · Medium | Menulis tabel persis seperti §2–§3 | §1–§2, §5–§6 |
+> | Eksekutor API (`nidd-executor`) | Claude Sonnet 5.5 · Medium | Membuat model pydantic persis seperti §4 | §3–§4 |
+> | Eksekutor web (`nidd-executor`) | Claude Sonnet 5.5 · Medium | Membuat tipe dari `/openapi.json` (`openapi-typescript`), bukan tipe tangan | §4 |
+> | Ringan (`nidd-light`) | Claude Haiku 5.5 · High | Mengisi teks bilingual §2.5 dan menulis fixture sesuai bentuk di sini; tidak mengubah angka | §2.4–§2.5 |
+>
+> **Versi 2 (1 Des 2026):** laju trafik hanya data B; tabel `protocol_steps`; `Assessment` dengan `flow_rec` per kelas dan alarm `null` untuk data A; `/illusion` enam kartu; nilai per *seed* di detail run; angka contoh diganti nilai nyata.
 > Semua waktu absolut: ISO-8601 UTC string (`2026-12-01T09:30:00Z`). Waktu dalam replay: detik relatif `t` (REAL) sejak awal garis waktu BS (02 §4).
 
 ---
@@ -32,8 +42,8 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 | `n_runs` | `243` | hitung |
 | `n_configs` | `79` | hitung |
 | `capture_hours_bs1`, `capture_hours_bs2` | `4.38` | `rates` |
-| `benign_records_per_hour_{A,B}_bs{1,2}` | `28637.0` (B, BS1) | `rates` |
-| `benign_flows_per_hour_{A,B}_bs{1,2}` | `1832.0` (B, BS1) | `rates` |
+| `benign_records_per_hour_B_bs{1,2}` | `28637.0` (BS1), `16159.0` (BS2) | `rates` |
+| `benign_flows_per_hour_B_bs{1,2}` | `1832.0` (BS1), `1134.0` (BS2) | `rates` |
 | `rates_source` | `computed` \| `fallback` | `rates` |
 | `dataset_doi` | `10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361` | konstanta |
 | `dataset_license` | `CC BY 4.0` | konstanta |
@@ -136,8 +146,8 @@ Urutan indeks = urutan alfabet, sama dengan notebook (`sorted(df['Attack Type'].
 |---|---|---|---|---|---|
 | 0 | Benign | Normal | Benign | benign | |
 | 1 | HTTPFlood | HTTP Flood | HTTP Flood | dos | |
-| 2 | ICMPFlood | ICMP Flood | ICMP Flood | dos | **1 flow per BS; `insufficient = 1`** |
-| 3 | SYNFlood | SYN Flood | SYN Flood | dos | Rentan jalan pintas TTL |
+| 2 | ICMPFlood | ICMP Flood | ICMP Flood | dos | **Dua flow, satu per BS; `insufficient = 1`** |
+| 3 | SYNFlood | SYN Flood | SYN Flood | dos | Rentan jalan pintas TTL pada XGBoost |
 | 4 | SYNScan | SYN Scan | SYN Scan | scan | |
 | 5 | SlowrateDoS | Slow-rate DoS | Slow-rate DoS | dos | Slowloris + Torshammer |
 | 6 | TCPConnectScan | TCP Connect Scan | TCP Connect Scan | scan | |
@@ -177,13 +187,13 @@ Isi wajib. Teks lengkap bilingual ditulis di `pipeline/audit_seed.py`; angka di 
 | id | Judul (ID) | Angka kunci (metric) | Gate | Sumber |
 |---|---|---|---|---|
 | F1 | Penanda posisi membocorkan label | Akurasi DT dengan `Seq`+`Offset` saja, data A, acak: 98,12% (`A\|F0\|P1\|dt\|9c`) | G1 | `paper/script/kaggle_results/summary_E1.csv` |
-| F2 | 281.529 record Benign di BS1 adalah salinan serangan BS2 | 281.529 record; batas akurasi data A 76,85% | G2 | `audit_resmi_5gnidd/log/02_cek_segmen_dan_salinan.txt` |
+| F2 | 281.529 record Benign di BS1 adalah salinan serangan BS2 | 281.529 record (StartTime, IP, port sumber, IP-ID sama 100% berurutan); batas akurasi data A 76,85%. *Did*: salinan dibuang (data B), bukan label diperbaiki. *Found* menyebut tafsiran alternatif: pelabelan per titik perekaman bisa jadi keputusan desain | G2 | `audit_resmi_5gnidd/log/02_cek_segmen_dan_salinan.txt` |
 | F3 | Label ditentukan dari IP, bukan dari isi trafik | Label serangan = flow dari IP penyerang BS itu ke `10.41.150.68` (metric: 281.529 record grup A yang semuanya ke server target) | G2 | `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §1 |
-| F4 | Server target tidak pernah menerima trafik normal | Hanya fitur sisi tujuan, BS2→BS1: FPR 0,7548 (`B\|Fdst\|P3b\|xgb\|9c`) | G4 | `audit_resmi_5gnidd/log/04_pilot_sumber_vs_tujuan.txt`, `summary_E10.csv` |
-| F5 | Satu flow dipecah menjadi banyak baris | 88,26% baris tes acak berbagi flow dengan data latih; 513.198 record `Status` | G3 | `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §2 |
-| F6 | Sampel efektif jauh lebih kecil dari jumlah baris | ICMP Flood 1 flow per BS; ±57% Benign per BS dari satu aliran UDP | G3 | `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §2 |
+| F4 | Server target tidak pernah menerima trafik normal | Hanya fitur sisi tujuan, BS2→BS1: FPR 0,7548 (`B\|Fdst\|P3b\|xgb\|9c`). *Breaks* menyebut bahwa model sisi sumber pun membawa sidik jari penyerang (H6 "Sebagian") | G4 | `audit_resmi_5gnidd/log/04_pilot_sumber_vs_tujuan.txt`, `summary_E10.csv` |
+| F5 | Satu flow dipecah menjadi banyak baris | 88,26% baris tes acak berbagi flow dengan data latih; 513.198 record `Status`. *Did*: metrik per flow dilaporkan; flow 5-tuple masih lebih halus daripada sesi, jadi sesi baru terpisah pada uji antar-BS | G3 | `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §2 |
+| F6 | Sampel efektif jauh lebih kecil dari jumlah baris | ICMP Flood hanya dua flow (satu per BS); ±57% Benign per BS dari satu aliran UDP | G3 | `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §2 |
 | F7 | Banyak pola fitur yang identik | Data B 934.361 baris; setelah duplikat pola dibuang (C) tinggal 374.947 | G3 | `paper/script/kaggle_results/audit.json` |
-| F8 | TTL menjadi jalan pintas SYN Flood | Deteksi SYN Flood biner BS2→BS1: 40,09% dengan TTL, 99,96% tanpa TTL/hop | G5 | `summary_E5.csv`, `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §3 |
+| F8 | TTL menjadi jalan pintas SYN Flood pada XGBoost | Deteksi SYN Flood XGBoost biner BS2→BS1: 40,09% dengan TTL, 99,96% tanpa TTL/hop. *Breaks*: alarm palsu per flow naik (FPR 0,025% → 0,511%). *Found*: DT/RF dengan TTL tetap mendeteksi SYN Flood; TTL membantu memisahkan UDP Scan | G5 | `summary_E5.csv`, `audit_resmi_5gnidd/log/05_struktur_flow_dan_ttl.txt` §3 |
 
 ```sql
 CREATE TABLE pitfalls (
@@ -206,12 +216,33 @@ Isi `pitfalls`:
 
 | id | Pitfall | Gate | Status | Catatan |
 |---|---|---|---|---|
-| P1 | Sampling bias | | limitation | 2 BS, 1 testbed; ICMP 1 flow |
-| P2 | Label inaccuracy | G2 | addressed | Data B membuang grup A |
-| P3 | Data snooping | G1 | addressed | Seq/Offset dibuang; tuning divalidasi per flow; uji antar-BS |
-| P4 | Spurious correlations | G5 | addressed | E5 (TTL), E10 (sumber vs tujuan) |
-| P5 | Inappropriate performance measures | | addressed | Alarm/jam, deteksi per jenis, metrik per flow |
-| P6 | Lab-only evaluation | G4 | partial | Uji antar-BS; belum jaringan operasional |
+| P1 | Sampling bias | | limitation | 2 BS, 1 testbed; satu sesi per kelas per BS; ICMP dua flow |
+| P2 | Label inaccuracy | G2 | addressed | Data B membuang salinan grup A |
+| P3 | Data snooping | G1 | partial | Seq/Offset dibuang; uji antar-BS. *Tuning* dipilih sekali pada *seed* 0/*fold* 0 lalu dipakai ulang |
+| P4 | Spurious correlations | G5 | partial | E5 (TTL, eksploratif, khas XGBoost), E10 (sumber vs tujuan, H6 "Sebagian") |
+| P5 | Inappropriate performance measures | | addressed | Alarm palsu per flow per jam, deteksi per jenis, metrik per flow |
+| P6 | Lab-only evaluation | G4 | partial | Uji antar-BS dua arah; belum jaringan operasional; NIDD Gate belum diuji pengguna |
+
+```sql
+-- Protokol evaluasi enam langkah (paper fig_checklist). Diisi audit_seed.
+CREATE TABLE protocol_steps (
+  n INTEGER PRIMARY KEY,             -- 1..6
+  title_id TEXT NOT NULL, title_en TEXT NOT NULL,
+  body_id TEXT NOT NULL, body_en TEXT NOT NULL,
+  enforced_by TEXT NOT NULL          -- JSON array, mis. '["G1","U2"]'; '[]' = di luar prototipe
+) STRICT;
+```
+
+| n | Langkah | `enforced_by` |
+|---|---|---|
+| 1 | Verifikasi berkas (cocokkan SHA-256 dengan repositori resmi) | `[]` (dilakukan pipeline offline; tampilkan `meta.source_sha256`) |
+| 2 | Audit label (paket sama di lebih dari satu titik perekaman) | `["G2","U4"]` |
+| 3 | Buang penanda (Seq, Offset, Rank, IdleTime, IP, port) | `["G1","U2"]` |
+| 4 | Bagi per sesi (flow 5-tuple saja belum cukup) | `["G3","U6"]` |
+| 5 | Uji lintas BS, dua arah | `["G4"]` |
+| 6 | Laporkan per kelas (recall tiap serangan, FPR, alarm palsu per jam) | `["G5","U7"]` + KPI Kesiapan |
+
+Seksi `datasheet.limitations` memuat lima butir keterbatasan paper 5.7 dan dipakai `/trust#limits`.
 
 ### 2.6 Model live dan replay
 
@@ -318,7 +349,7 @@ Aturan umum:
 | Method & path | Respons |
 |---|---|
 | `GET /health` | `{status:"ok", built_at, schema_version, ai:"openai"\|"template", models_loaded:int, app_db:"persistent"\|"ephemeral"}` |
-| `GET /meta` | `{built_at, capture_hours:{bs1,bs2}, rates:{A:{bs1:{records_per_hour,flows_per_hour},bs2:{...}}, B:{...}}, rates_source, classes:[Class], feature_sets:[FeatureSet], data_versions:[DataVersion], counts:{runs, configs}, dataset:{doi, license}}` |
+| `GET /meta` | `{built_at, source_sha256, capture_hours:{bs1,bs2}, rates:{B:{bs1:{records_per_hour,flows_per_hour},bs2:{...}}}, rates_source, thresholds:object, thresholds_calibrated:false, classes:[Class], feature_sets:[FeatureSet], data_versions:[DataVersion], counts:{runs, configs}, dataset:{doi, license}}`. `thresholds` = `readiness.THRESHOLDS` apa adanya |
 
 ### 4.2 Readiness
 
@@ -326,7 +357,7 @@ Aturan umum:
 
 | Method & path | Respons |
 |---|---|
-| `GET /readiness/all?budget=10&lang=id` | `{budget, default:Cfg, items:[{cfg:Cfg, cross_key:string, available:bool, assessment:Assessment\|null}]}` untuk semua 120 kombinasi hero (3 × 5 × 2 × 2 × 2). Kombinasi tanpa bukti `available=false`. Dicek 1 Des 2026: **34** kombinasi tersedia (A: F1/F2 × 3 model × 2 arah; B: F1/F2 × 3 model × 2 arah, F3/Fsrc/Fdst hanya XGB, target `bin` hanya XGB F2/F3) |
+| `GET /readiness/all?budget=10&lang=id` | `{budget, default:Cfg, items:[{cfg:Cfg, cross_key:string, available:bool, assessment:Assessment\|null}]}` untuk semua 120 kombinasi hero (3 × 5 × 2 × 2 × 2). Kombinasi tanpa bukti `available=false`. Dicek 1 Des 2026: **34** kombinasi tersedia (A: F1/F2 × 3 model × 2 arah; B: F1/F2 × 3 model × 2 arah, F3/Fsrc/Fdst hanya XGB, target `bin` hanya XGB F2/F3). Dengan `budget=10`: 0 `ready`, 11 `validate`, 23 `not_ready` (02 §5.5). Respons juga memuat `counts:{ready, validate, not_ready}` untuk I-D |
 | `GET /readiness?model=&feat=&data=&train_bs=&target=&budget=&lang=` | `Assessment`; 404 `config_unavailable` bila tidak ada bukti |
 | `GET /readiness/report?…(sama)` | `Assessment` + `meta` ringkas sebagai unduhan JSON (`Content-Disposition: attachment`) |
 
@@ -340,54 +371,57 @@ Aturan umum:
   "verdict": "not_ready",                       // ready | validate | not_ready
   "headline": {"id": "Tidak siap. Dilatih di BS2, ...", "en": "Not ready. Trained at BS2, ..."},
   "kpis": {
-    "caught_in_10": 9.3,
-    "false_alarms_per_hour_flow": 0.37,
-    "false_alarms_per_hour_record": 5.7,
+    "caught_in_10": 9.2,
+    "false_alarms_per_hour_flow": 0.30,          // null bila data A
+    "false_alarms_per_hour_record": 5.78,        // null bila data A; hanya di "Lihat perhitungan"
     "lab_macro_f1": 0.9964, "cross_macro_f1": 0.9023,
-    "gates_passed": 2, "gates_total": 5
+    "gates_passed": 2, "gates_total": 5          // gates_total = gate yang bukan na
   },
   "gates": [
     {"id":"G1","status":"pass","value":null,"threshold":null,
      "why":{"id":"Tidak memakai Seq atau Offset.","en":"Does not use Seq or Offset."},
      "evidence":{"finding":"F1","run_key":null}},
     {"id":"G4","status":"fail","value":0.0941,"threshold":{"pass":0.02,"warn":0.08},
-     "why":{"id":"Skor turun 0,0941 saat pindah lokasi.","en":"Score drops 0.0941 when moved."},
+     "why":{"id":"Skor turun 0,0941 di BS lain (sesi, hari, dan penyerang juga berbeda).",
+            "en":"Score drops 0.0941 at the other site (session, day, and attacker also differ)."},
      "evidence":{"finding":null,"run_key":"B|F2|P3b|0|xgb|9c"}}
   ],
   "classes": [
-    {"cls":"SYNFlood","det":0.4114,"rec":0.1343,"n":4792,"missed":2821,"caught_in_10":4.1,"status":"fail"},
-    {"cls":"ICMPFlood","det":1.0,"rec":1.0,"n":613,"missed":0,"caught_in_10":10.0,"status":"insufficient"}
+    {"cls":"SYNFlood","det":0.4114,"rec":0.1344,"flow_rec":0.0337,"n":4792,"missed":2821,"caught_in_10":4.1,"status":"fail"},
+    {"cls":"ICMPFlood","det":1.0,"rec":1.0,"flow_rec":null,"n":613,"missed":0,"caught_in_10":10.0,"status":"insufficient"}
   ],
   "reasons": [
     {"kind":"gate","ref":"G4","text":{"id":"...","en":"..."}},
+    {"kind":"gate","ref":"G5","text":{"id":"...","en":"..."}},
     {"kind":"class","ref":"SYNFlood","text":{"id":"...","en":"..."}}
   ],
   "alternatives": ["B|F2|P3b|dt|9c","B|F3|P3b|xgb|9c","B|F2|P3b|rf|9c"],
-  "raw": {"cross": {"macro_f1":0.9023,"flow_macro_f1":0.8359,"fpr":0.0002,"flow_fpr":0.0002},
+  "raw": {"cross": {"macro_f1":0.9023,"flow_macro_f1":0.8359,"fpr":0.000202,"flow_fpr":0.000166},
           "lab": {"macro_f1":0.9964},
-          "rates": {"records_per_hour":28637,"flows_per_hour":1832}}
+          "rates": {"records_per_hour":28637,"flows_per_hour":1832}}   // null bila data A
 }
 ```
 
-Angka gate, macro-F1, dan `det` SYN Flood di contoh adalah nilai nyata `run_summary`. Nilai lain (`caught_in_10`, `missed`, alarm/jam, ICMP) ilustratif; tes memakai hasil hitung dari DB.
+Angka gate, macro-F1, `det`/`rec`/`flow_rec` SYN Flood, `caught_in_10`, dan alarm/jam di contoh adalah nilai nyata `run_summary` (sama dengan `fig_niddgate_ui` paper). Nilai ICMP (`n`, `det`) ilustratif; tes memakai hasil hitung dari DB.
 
 ### 4.3 Ilusi dan bukti
 
 | Method & path | Respons |
 |---|---|
-| `GET /illusion` | `{steps:[{n:1..5, id:"leak"\|"labels"\|"unit"\|"site"\|"ttl", title:{id,en}, before:{label:{id,en}, value, run_key\|null}, after:{label:{id,en}, value, run_key\|null}, unit:"acc"\|"f1"\|"pct", chart:{kind:"bar"\|"dot"\|"slope", series:[{name, points:[{x, y, run_key}]}]}, finding:"F1".."F8"}]}` |
+| `GET /illusion` | `{steps:[{n:0..5, id:"reported"\|"leak"\|"labels"\|"clean"\|"site"\|"ttl", title:{id,en}, before:{label:{id,en}, value, run_key\|null}\|null, after:{label:{id,en}, value, run_key\|null}, extra:[{label:{id,en}, value, unit, run_key\|null}], unit:"acc"\|"f1"\|"pct", note:{id,en}\|null, source:"run"\|"reference", chart:{kind:"bar"\|"dot"\|"slope"\|"pair", series:[{name, points:[{x, y, run_key}]}]}\|null, finding:"F1".."F8"\|null}]}` |
 | `GET /evidence/configs?exp=&data=&feat=&scen=&model=&target=` | `[RunSummary]` (maks. 79), urut `data, feat, scen, model, target` |
-| `GET /evidence/runs/{key}` | `{run:Run, classes:[RunClass], confusion:{labels, cm}\|null, synflood:[...]\|null, tuned_params:object\|null, summary:RunSummary}`. `{key}` di-URL-encode (`\|` → `%7C`) |
+| `GET /evidence/runs/{key}` | `{run:Run, classes:[RunClass], confusion:{labels, cm}\|null, synflood:[...]\|null, tuned_params:object\|null, summary:RunSummary, seeds:[{rep, run_key, macro_f1, flow_macro_f1}]}`. `seeds` = semua run dengan `config_key` sama. `{key}` di-URL-encode (`\|` → `%7C`) |
 
-Isi `/illusion` (urutan tetap):
+Isi `/illusion` (urutan tetap, sama dengan kartu `fig_abstract` paper):
 
-| n | before → after | Kunci |
-|---|---|---|
-| 1 leak | Akurasi DT dengan `Seq`+`Offset` saja: 98,12% | `A\|F0\|P1\|dt\|9c` (acc) |
-| 2 labels | Batas atas data A 76,85% vs XGB 76,53% | `data_versions.A.ceiling_9c`, `A\|F2\|P1\|xgb\|9c` (acc) |
-| 3 unit | Macro-F1 acak 0,9964 → per sesi 0,9715 | `B\|F2\|P1\|xgb\|9c`, `B\|F2\|P2flow\|xgb\|9c` |
-| 4 site | 0,9964 → 0,9023; slope DT/RF/XGB P1 → P3b | `B\|F2\|P1\|{dt,rf,xgb}\|9c` (RF P1 tidak ada: titik kiri RF dikosongkan dan diberi catatan), `B\|F2\|P3b\|{dt,rf,xgb}\|9c` |
-| 5 ttl | Deteksi SYN Flood biner BS2→BS1 40,09% → 99,96% | `B\|F2\|P3b\|xgb\|bin`, `B\|F3\|P3b\|xgb\|bin` (`det` kelas SYNFlood) |
+| n | id | before → after (+ extra) | Kunci | Catatan wajib (`note`) |
+|---|---|---|---|---|
+| 0 | reported | after = 0,9948 akurasi multikelas, `source:"reference"` | konstanta di `api/app/routers/evidence.py` dengan komentar `# source: Samarakoon dkk. 2022a` | "Angka paper asli, pembagian acak, fitur termasuk Seq/Offset." |
+| 1 | leak | after = akurasi DT `Seq`+`Offset` saja 98,12% | `A\|F0\|P1\|dt\|9c` (acc) | "Dua kolom pembukuan, tanpa fitur trafik." |
+| 2 | labels | before = batas 76,85%, after = XGB 76,53% | `data_versions.A.ceiling_9c`, `A\|F2\|P1\|xgb\|9c` (acc) | "Salinan berlabel Benign membuat paket sama berlabel berlawanan." |
+| 3 | clean | after = macro-F1 0,9964; extra: tanpa ICMP P1 0,9961 dan P2-flow 0,9934; P2-flow dengan ICMP 0,9715 | `B\|F2\|P1\|xgb\|9c`, `B\|F2\|P2pola\|xgb\|9c`, `B\|F2\|P2flow\|xgb\|9c` (`macro_f1`, `macro_f1_noicmp`) | "Per flow hampir sama. Flow lebih halus daripada sesi; 0,9715 berasal dari satu fold berisi kedua flow ICMP." |
+| 4 | site | before = 0,9964, after = 0,9023; extra: per flow 0,8359, recall SYN Flood per flow 3,37%; slope DT/RF/XGB P1 → P3b dengan titik per *seed* | `B\|F2\|P1\|{dt,xgb}\|9c` (RF P1 tidak ada: titik kiri RF kosong + catatan), `B\|F2\|P3b\|{dt,rf,xgb}\|9c` | "XGBoost terendah di ketiga seed; urutan DT dan RF bergantung seed. BS lain juga berarti sesi, hari, dan penyerang berbeda." |
+| 5 | ttl | before = 40,09%, after = 99,96% (`det` SYNFlood); extra: alarm palsu/jam per flow di BS1 ≈ 0,46 → 9,36 | `B\|F2\|P3b\|xgb\|bin`, `B\|F3\|P3b\|xgb\|bin` (`det_SYNFlood`, `flow_fpr` × `benign_flows_per_hour_B_bs1`) | "Khas XGBoost. Membuang TTL menukar SYN Flood yang lolos dengan beberapa alarm palsu per jam." |
 
 ### 4.4 Audit dan model
 
@@ -395,6 +429,7 @@ Isi `/illusion` (urutan tetap):
 |---|---|
 | `GET /audit/findings` | `[Finding]` (8, urut `ord`) |
 | `GET /audit/pitfalls` | `[Pitfall]` |
+| `GET /audit/protocol` | `[{n, title:{id,en}, body:{id,en}, enforced_by:[string]}]` (6, urut `n`) |
 | `GET /audit/datasheet` | `[{section, body:{id,en}}]` |
 | `GET /models` | `[ModelEntry]` (8) |
 | `GET /models/{id}` | `{model:ModelEntry, kaggle:RunSummary\|null, kaggle_classes:[...], weaknesses:[{id,en}], intended_use:{id,en}, not_intended:{id,en}}` |
@@ -487,8 +522,8 @@ Fakta per halaman (dibangun `ai/facts.py`, maks. 4 KB JSON):
 | page | Fakta |
 |---|---|
 | readiness | `Assessment` ringkas (vonis, gate + nilai, 3 kelas terendah, alarm/jam, alternatif) |
-| illusion | 5 langkah `/illusion` (before/after) |
-| trust | 8 temuan (judul + angka kunci), status pitfall |
+| illusion | 6 kartu `/illusion` (before/after/extra/note) + `counts` vonis dari `/readiness/all` |
+| trust | 8 temuan (judul + angka kunci), protokol 6 langkah, status pitfall, 5 keterbatasan |
 | replay | `/replay/summary` model + ringkasan triase |
 | evidence | `RunSummary` + 3 kelas terendah run yang dibuka |
 | check | `CheckReport` tanpa nama file |
@@ -509,4 +544,7 @@ Fakta per halaman (dibangun `ai/facts.py`, maks. 4 KB JSON):
 | Headline E1–E10 | `paper/script/kaggle_results/headline.json` |
 | Ukuran versi data, batas akurasi | `paper/script/kaggle_results/audit.json` |
 | Angka temuan audit | `audit_resmi_5gnidd/log/*.txt`, `Audit_Data_Resmi_dan_Pengembangan_Ide_5G-NIDD.md` |
-| Laju Benign/jam | pipeline tahap 3; acuan 02 §4 |
+| Laju Benign/jam | pipeline tahap 3; acuan 02 §4 (= `paper/script/readiness.FLOWS_PER_HOUR`) |
+| Gate, vonis, alarm/jam per konfigurasi | `paper/script/readiness.py` dan Tabel 5.1 paper; daftar acuan 02 §5.6 |
+| Layar Kesiapan default | `paper/script/figures/fig_niddgate_ui.png` |
+| Angka di kartu Ilusi | `paper/script/figures/fig_abstract.png` dan abstrak paper |

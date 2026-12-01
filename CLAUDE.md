@@ -13,8 +13,9 @@ Aturan dispatch, templat prompt, dan perintah verifikasi ada di `docs/prototype/
 1. Baca `docs/prototype/README.md`, lalu dokumen 01–06 sesuai kebutuhan task.
 2. Ambil task berikutnya dari `docs/prototype/06_IMPLEMENTATION_PLAN.md` sesuai jalur paralel (§3) dan milestone (§2).
 3. Dispatch satu task per subagent dengan templat README §2.3. Paling banyak 3 subagent bersamaan, dengan set file yang tidak beririsan.
-4. Review setiap hasil sebelum task berikutnya di jalur yang sama: tes hijau, batas file dipatuhi, angka cocok dengan `05_BACKEND_SCHEMA.md` §6, copy lolos `04_DESIGN_BRIEF.md` §6.
+4. Review setiap hasil sebelum task berikutnya di jalur yang sama: tes hijau, batas file dipatuhi, angka cocok dengan `05_BACKEND_SCHEMA.md` §6, vonis cocok dengan paper (`02_TRD.md` §5.6), copy lolos `04_DESIGN_BRIEF.md` §6.
 5. Keputusan yang mengubah spec: perbarui dokumen terkait dan catat di README §4.
+6. Paper dibangun ulang dengan hasil baru: jalankan `python paper/script/readiness.py`, perbarui `02_TRD.md` §5.6 dan `01_PRD.md` §7 lebih dulu, baru kirim ulang tes Task 2 dan 8.
 
 ## Larangan
 
