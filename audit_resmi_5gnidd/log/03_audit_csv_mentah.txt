@@ -1,0 +1,96 @@
+== 1. group A (BS1 UDPFlood, Benign, dst=target) n= 281529  group B n= 281529
+   columns NOT 100% equal in order: {'Rank': '0.0000%', 'Seq': '0.0000%', 'IdleTime': '0.0000%', 'Cause': '99.9996%', 'Offset': '0.0000%', 'State': '99.9996%'}
+   unique SrcAddr in A: 1  unique Sport: 65508
+   A minutes: {'03': 104179, '04': 176837, '05': 60, '06': 60, '07': 60, '08': 60, '09': 60, '10': 60, '11': 60, '12': 60, '13': 33}
+
+== 2. per-file label profile
+BS1 Goldeneye   att= 76121 att_dst={'10.41.150.68': 76121} att_src_unique=1 att_proto={'tcp': 76121}
+      att_minutes={'28': 4604, '29': 15980, '30': 17455, '31': 17801, '32': 17477, '33': 2804}
+      benign=17682 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.66': 9520, '10.155.15.1': 1019, '10.155.15.6': 1002}
+BS1 ICMPFlood   att=   613 att_dst={'10.41.150.68': 613} att_src_unique=1 att_proto={'icmp': 613}
+      att_minutes={'00': 60, '01': 60, '02': 60, '03': 60, '04': 60, '05': 60, '06': 60, '07': 60, '08': 46, '58': 27, '59': 60}
+      benign=17666 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.66': 11440, '10.155.15.1': 1909, '10.155.15.6': 1811}
+BS1 SSH         benign-only n=1608 dst_top={'10.41.150.66': 1013, '193.166.161.4': 115, '10.255.248.200': 71}
+BS1 SYNFlood    att=  4792 att_dst={'10.41.150.68': 4792} att_src_unique=1 att_proto={'tcp': 4792}
+      att_minutes={'44': 324, '45': 556, '46': 598, '47': 598, '48': 577, '49': 597, '50': 598, '51': 598, '52': 346}
+      benign=39844 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.66': 31139, '10.155.15.1': 1857, '10.155.15.0': 1852}
+BS1 SYNScan     att= 10019 att_dst={'10.41.150.68': 10019} att_src_unique=1 att_proto={'tcp': 10009, 'icmp': 10}
+      att_minutes={'30': 2004, '31': 2003, '33': 4008, '36': 2004}
+      benign=1431 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.1': 511, '10.155.15.4': 104, '10.155.15.10': 104}
+BS1 Slowloris   att=  6207 att_dst={'10.41.150.68': 6207} att_src_unique=1 att_proto={'tcp': 6207}
+      att_minutes={'22': 164, '23': 41, '25': 584, '26': 856, '27': 707, '28': 852, '29': 729, '30': 772, '31': 736, '32': 766}
+      benign=24808 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.66': 18792, '10.155.15.0': 1575, '109.105.109.206': 668}
+BS1 TCPConnect  att= 10022 att_dst={'10.41.150.68': 10022} att_src_unique=1 att_proto={'tcp': 10012, 'icmp': 10}
+      att_minutes={'01': 2005, '54': 2004, '56': 2004, '57': 18, '58': 3991}
+      benign=1623 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.1': 573, '10.155.15.4': 117, '10.155.15.10': 116}
+BS1 Torshammer  att= 29885 att_dst={'10.41.150.68': 29885} att_src_unique=1 att_proto={'tcp': 29885}
+      att_minutes={'00': 3121, '01': 3081, '02': 3100, '03': 2924, '04': 2822, '05': 2820, '06': 2820, '07': 2828, '08': 374, '58': 2861, '59': 3134}
+      benign=8235 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.0': 2066, '10.155.15.1': 2055, '10.155.15.6': 1756}
+BS1 UDPFlood    att=175811 att_dst={'10.41.150.68': 175811} att_src_unique=1 att_proto={'udp': 175811}
+      att_minutes={'00': 60, '01': 59, '02': 60, '03': 60, '04': 60, '05': 60, '06': 60, '07': 60, '08': 44, '58': 175228, '59': 60}
+      benign=291906 benign->target same proto=281529 benign from target=0 benign_dst_top={'10.41.150.68': 281529, '10.155.15.6': 2023, '10.155.15.1': 2021}
+      suspicious benign minutes={'03': 104179, '04': 176837, '05': 60, '06': 60, '07': 60, '08': 60, '09': 60, '10': 60, '11': 60, '12': 60, '13': 33}
+BS1 UDPScan     att=  7887 att_dst={'10.41.150.68': 7887} att_src_unique=1 att_proto={'udp': 7862, 'tcp': 17, 'icmp': 8}
+      att_minutes={'28': 1755, '29': 126, '31': 724, '32': 748, '33': 530, '34': 1174, '35': 828, '36': 922, '37': 1080}
+      benign=2156 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.6': 700, '10.155.15.1': 684, '10.155.15.5': 114}
+BS2 Goldeneye   att= 64691 att_dst={'10.41.150.68': 64691} att_src_unique=1 att_proto={'tcp': 64691}
+      att_minutes={'41': 3953, '42': 16689, '43': 17429, '44': 17004, '45': 9616}
+      benign=28959 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.67': 22097, '10.155.15.6': 1667, '10.155.15.0': 832}
+BS2 ICMPFlood   att=   542 att_dst={'10.41.150.68': 542} att_src_unique=1 att_proto={'icmp': 542}
+      att_minutes={'04': 42, '05': 60, '06': 60, '07': 60, '08': 60, '09': 60, '10': 60, '11': 60, '12': 60, '13': 20}
+      benign=13910 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.67': 8483, '10.255.248.200': 1596, '216.58.211.10': 510}
+BS2 SSH         benign-only n=1358 dst_top={'10.41.150.67': 665, '10.255.248.116': 265, '10.155.7.21': 95}
+BS2 SYNFlood    att=  4929 att_dst={'10.41.150.68': 4929} att_src_unique=1 att_proto={'tcp': 4929}
+      att_minutes={'50': 410, '51': 598, '52': 598, '53': 597, '54': 598, '55': 597, '56': 598, '57': 597, '58': 336}
+      benign=9179 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.67': 7597, '109.105.109.206': 333, '173.194.220.101': 171}
+BS2 SYNScan     att= 10024 att_dst={'10.41.150.68': 10024} att_src_unique=1 att_proto={'tcp': 10014, 'icmp': 10}
+      att_minutes={'30': 413, '31': 1591, '32': 2004, '34': 2005, '35': 2157, '36': 1854}
+      benign=1502 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.6': 616, '10.155.15.5': 104, '10.155.15.12': 102}
+BS2 Slowloris   att=  7047 att_dst={'10.41.150.68': 7047} att_src_unique=1 att_proto={'tcp': 7047}
+      att_minutes={'29': 600, '30': 801, '31': 706, '32': 827, '33': 813, '34': 750, '35': 900, '36': 866, '37': 784}
+      benign=5609 benign->target same proto=0 benign from target=0 benign_dst_top={'10.41.150.67': 1776, '10.155.15.6': 1295, '10.155.15.3': 262}
+BS2 TCPConnect  att= 10030 att_dst={'10.41.150.68': 10030} att_src_unique=1 att_proto={'tcp': 10020, 'icmp': 10}
+      att_minutes={'00': 4014, '55': 2005, '57': 2007, '59': 2004}
+      benign=1623 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.6': 686, '10.155.15.8': 115, '10.155.15.5': 115}
+BS2 Torshammer  att= 29985 att_dst={'10.41.150.68': 29985} att_src_unique=1 att_proto={'tcp': 29985}
+      att_minutes={'03': 1590, '04': 2802, '05': 2832, '06': 2819, '07': 2834, '08': 2965, '09': 3072, '10': 3071, '11': 3067, '12': 3072, '13': 1859, '14': 2}
+      benign=1684 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.9': 341, '10.155.15.10': 327, '10.41.150.67': 199}
+BS2 UDPFlood    att=281529 att_dst={'10.41.150.68': 281529} att_src_unique=1 att_proto={'udp': 281529}
+      att_minutes={'03': 104179, '04': 176837, '05': 60, '06': 60, '07': 60, '08': 60, '09': 60, '10': 60, '11': 60, '12': 60, '13': 33}
+      benign=4668 benign->target same proto=0 benign from target=0 benign_dst_top={'10.155.15.6': 2023, '10.155.15.5': 341, '10.155.15.9': 340}
+BS2 UDPScan     att=  8019 att_dst={'10.41.150.68': 8019} att_src_unique=1 att_proto={'udp': 7987, 'tcp': 24, 'icmp': 8}
+      att_minutes={'30': 2003, '32': 603, '33': 1400, '34': 1, '35': 2294, '36': 830, '37': 818, '38': 70}
+      benign=2286 benign->target same proto=0 benign from target=0 benign_dst_top={'10.255.248.200': 614, '10.41.150.67': 496, '216.58.211.10': 204}
+
+== 3. SYN Flood attack flows by State/sTtl
+BS1
+               n                src_top                 dst_top              dir
+State sTtl                                                                      
+REQ   63    1385  {'10.155.15.4': 1385}  {'10.41.150.68': 1385}  {'   ->': 1385}
+RST   255      5     {'10.155.15.4': 5}     {'10.41.150.68': 5}     {'   ->': 5}
+      63     536   {'10.155.15.4': 536}   {'10.41.150.68': 536}   {'   ->': 536}
+      64    2866  {'10.155.15.4': 2866}  {'10.41.150.68': 2866}  {'   ->': 2866}
+  BS1 SYNFlood benign by sTtl: {'249': 30985, '64': 4501, '58': 3465, '255': 339, '117': 318}  benign src_top: {'10.255.248.200': 31014, '10.50.150.200': 3465, '10.155.15.4': 1611}
+BS2
+               n                src_top                 dst_top              dir
+State sTtl                                                                      
+RST   63    4929  {'10.155.15.3': 4929}  {'10.41.150.68': 4929}  {'   ->': 4929}
+  BS2 SYNFlood benign by sTtl: {'249': 7323, '64': 1319, '117': 207, '250': 151, '252': 121}  benign src_top: {'10.255.248.200': 7352, '10.155.15.9': 698, '10.155.15.10': 582}
+
+== 4. raw rows 1215890 raw cols 112
+   dropped-but-informative Rank         non-empty=100.0% unique=467717 top={'14': 20, '13': 20, '28': 20}
+   dropped-but-informative StartTime    non-empty=100.0% unique=32888 top={'03:49.8': 3989, '03:49.7': 3613, '03:49.6': 3322}
+   dropped-but-informative LastTime     non-empty=100.0% unique=32828 top={'04:18.2': 2938, '03:52.3': 2919, '04:17.8': 2906}
+   dropped-but-informative Flgs         non-empty=100.0% unique=13 top={' e        ': 1076970, ' *    f   ': 111702, ' e s      ': 9181}
+   dropped-but-informative IdleTime     non-empty=100.0% unique=17 top={'1663275392': 286197, '1663273088': 239130, '1663272960': 228587}
+   dropped-but-informative SrcAddr      non-empty=100.0% unique=121 top={'10.155.15.7': 563752, '10.155.15.4': 216288, '10.155.15.3': 120739}
+   dropped-but-informative DstAddr      non-empty=100.0% unique=170 top={'10.41.150.68': 1019682, '10.41.150.66': 72869, '10.41.150.67': 41732}
+   dropped-but-informative Sport        non-empty=90.2% unique=65551 top={'': 118992, '0x0008': 28822, 'https': 16046}
+   dropped-but-informative Dport        non-empty=29.4% unique=3668 top={'': 857853, 'http': 223993, 'https': 25826}
+   dropped-but-informative sIpId        non-empty=100.0% unique=65536 top={'0x0000': 10504, '': 214, '0x0300': 86}
+   dropped-but-informative dIpId        non-empty=22.4% unique=63776 top={'': 943067, '0x0000': 16545, '0xe2b0': 15}
+   dropped-but-informative Dir          non-empty=100.0% unique=7 top={'   ->': 1171024, '  <->': 42391, '  <?>': 1829}
+   dropped-but-informative sVlan        non-empty=9.4% unique=2 top={'': 1101319, '0x0262': 114571}
+   dropped-but-informative dVlan        non-empty=0.2% unique=2 top={'': 1213881, '0x0262': 2009}
+   dropped-but-informative TcpOpt       non-empty=22.8% unique=8 top={'': 938654, 'Mws   T': 196255, 'MwsS  T': 50278}
+   StartTime sample: ['23:21.5', '23:21.8', '23:21.8']  5-tuple dup rate: 32.73%

@@ -1,0 +1,87 @@
+Combined.csv sha256: fa36f80859585f474504ca69eb951a079b35145537976c86b00aae3aab46ee59
+Kaggle (md)        : fa36f80859585f474504ca69eb951a079b35145537976c86b00aae3aab46ee59
+
+BS1: 10 files
+  Goldeneye1.csv     rows=  93803  seg1_block=93803  seg2_block=93650  benign=17682
+  ICMPFlood1.csv     rows=  18279  seg1_block=18279  seg2_block=14452  benign=17666
+  SSH1.csv           rows=   1608  seg1_block=1608  seg2_block=1358  benign=1608
+  SYNFlood1.csv      rows=  44636  seg1_block=44636  seg2_block=14108  benign=39844
+  SYNScan1.csv       rows=  11450  seg1_block=11450  seg2_block=11526  benign=1431
+  Slowloris1.csv     rows=  31015  seg1_block=31015  seg2_block=12656  benign=24808
+  TCPConnect1.csv    rows=  11645  seg1_block=11645  seg2_block=11653  benign=1623
+  Torshammer1.csv    rows=  38120  seg1_block=38120  seg2_block=31669  benign=8235
+  UDPFlood1.csv      rows= 467717  seg1_block=467717  seg2_block=286197  benign=291906
+  UDPScan1.csv       rows=  10043  seg1_block=10043  seg2_block=10305  benign=2156
+
+BS2: 10 files
+  Goldeneye2.csv     rows=  93650  seg1_block=93803  seg2_block=93650  benign=28959
+  ICMPFlood2.csv     rows=  14452  seg1_block=18279  seg2_block=14452  benign=13910
+  SSH2.csv           rows=   1358  seg1_block=1608  seg2_block=1358  benign=1358
+  SYNFlood2.csv      rows=  14108  seg1_block=44636  seg2_block=14108  benign=9179
+  SYNScan2.csv       rows=  11526  seg1_block=11450  seg2_block=11526  benign=1502
+  Slowloris2.csv     rows=  12656  seg1_block=31015  seg2_block=12656  benign=5609
+  TCPConnect2.csv    rows=  11653  seg1_block=11645  seg2_block=11653  benign=1623
+  Torshammer2.csv    rows=  31669  seg1_block=38120  seg2_block=31669  benign=1684
+  UDPFlood2.csv      rows= 286197  seg1_block=467717  seg2_block=286197  benign=4668
+  UDPScan2.csv       rows=  10305  seg1_block=10043  seg2_block=10305  benign=2286
+
+BS1 UDPFlood Benign rows=291906  BS2 UDPFlood attack rows=281529  attack types BS2=['Benign', 'UDPFlood']
+  same-order equality StartTime : 0.0000%
+  same-order equality LastTime  : 0.0004%
+  same-order equality SrcMac    : 100.0000%
+  same-order equality DstMac    : 100.0000%
+  same-order equality SrcAddr   : 98.0180%
+  same-order equality DstAddr   : 98.0109%
+  same-order equality Proto     : 99.1585%
+  same-order equality Sport     : 0.0000%
+  same-order equality Dport     : 98.3117%
+  same-order equality sIpId     : 0.0014%
+  same-order equality dIpId     : 98.8800%
+  same-order equality Dur       : 26.1966%
+  same-order equality TotPkts   : 52.1694%
+  same-order equality SrcBytes  : 51.8906%
+  same-order equality DstBytes  : 98.8815%
+  same-order equality sTtl      : 98.0144%
+  same-order equality dTtl      : 98.8800%
+  same-order equality State     : 89.8632%
+  same-order equality Cause     : 90.7182%
+  same-order equality Seq       : 0.0000%
+  same-order equality Offset    : 0.0000%
+
+  A rows whose identity key ['StartTime', 'SrcAddr', 'DstAddr', 'Sport', 'Dport', 'Proto', 'sIpId', 'Dur', 'SrcBytes'] exists in B: 96.4451%
+
+[BS1 UDPFlood attack] n=175811
+   SrcMac   {'': 175811}
+   DstMac   {'': 175811}
+   DstAddr  {'10.41.150.68': 175811}
+   Proto    {'udp': 175811}
+   Dport    {'': 175811}
+   sTtl     {'63': 175811}
+   minute   {'00': 60, '01': 59, '02': 60, '03': 60, '04': 60, '05': 60, '06': 60, '07': 60, '08': 44, '58': 175228, '59': 60}
+
+[BS1 UDPFlood benign] n=291906
+   SrcMac   {'': 291906}
+   DstMac   {'': 291906}
+   DstAddr  {'10.41.150.68': 281529, '10.155.15.6': 2023, '10.155.15.1': 2021, '10.41.150.66': 613}
+   Proto    {'udp': 287344, 'icmp': 3376, 'tcp': 578, 'sctp': 419}
+   Dport    {'': 282720, 'https': 2462, '0x0600': 1687, '0x0800': 1687}
+   sTtl     {'63': 281556, '58': 3374, '64': 2879, '117': 2672}
+   minute   {'00': 326, '01': 333, '02': 353, '03': 104528, '04': 177179, '05': 395, '06': 378, '07': 385, '08': 407, '09': 435, '10': 393, '11': 385, '12': 403, '13': 383, '14': 355, '15': 333, '16': 324, '17': 336, '18': 149, '49': 129, '50': 335, '51': 700, '52': 347, '53': 342, '54': 522, '55': 358, '56': 340, '57': 356, '58': 353, '59': 344}
+
+[BS2 UDPFlood attack] n=281529
+   SrcMac   {'': 281529}
+   DstMac   {'': 281529}
+   DstAddr  {'10.41.150.68': 281529}
+   Proto    {'udp': 281529}
+   Dport    {'': 281529}
+   sTtl     {'63': 281529}
+   minute   {'03': 104179, '04': 176837, '05': 60, '06': 60, '07': 60, '08': 60, '09': 60, '10': 60, '11': 60, '12': 60, '13': 33}
+
+[BS2 UDPFlood benign] n=4668
+   SrcMac   {'': 4668}
+   DstMac   {'': 4668}
+   DstAddr  {'10.155.15.6': 2023, '10.155.15.5': 341, '10.155.15.9': 340, '10.155.15.8': 336}
+   Proto    {'udp': 2536, 'icmp': 1687, 'tcp': 235, 'sctp': 209}
+   Dport    {'0x0600': 1687, 'https': 1056, '45878': 337, '48310': 335}
+   sTtl     {'58': 1687, '117': 1338, '64': 1237, '255': 242}
+   minute   {'00': 160, '01': 153, '02': 171, '03': 163, '04': 165, '05': 164, '06': 146, '07': 151, '08': 159, '09': 161, '10': 156, '11': 154, '12': 154, '13': 171, '14': 172, '15': 156, '16': 151, '17': 153, '18': 77, '49': 61, '50': 151, '51': 195, '52': 169, '53': 166, '54': 189, '55': 155, '56': 150, '57': 157, '58': 168, '59': 170}

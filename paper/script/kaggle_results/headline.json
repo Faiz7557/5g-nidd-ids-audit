@@ -1,0 +1,12 @@
+{
+ "E1 DT Seq+Offset, A, acak, 9 kelas: macro-F1": "0.8597 \u00b1 0.0035 (n=3)",
+ "E3 XGB B acak: macro-F1": "0.9964 \u00b1 0.0004 (n=3)",
+ "E3 XGB B per pola: macro-F1": "0.9942 \u00b1 0.0046 (n=5)",
+ "E3 XGB B per flow: macro-F1": "0.9715 \u00b1 0.0547 (n=5)",
+ "E4 XGB A F2 BS2->BS1: FPR": "0.6918 \u00b1 0.0001 (n=3)",
+ "E4 XGB B F2 BS2->BS1: macro-F1": "0.9023 \u00b1 0.0003 (n=3)",
+ "E5 XGB biner B F2 BS2->BS1: SYN Flood terdeteksi": "0.4009 \u00b1 0.0000 (n=3)",
+ "E5 XGB biner B F3 BS2->BS1: SYN Flood terdeteksi": "0.9996 \u00b1 0.0000 (n=3)",
+ "E10 XGB B Fsrc BS2->BS1: macro-F1": "0.9065 \u00b1 0.0000 (n=3)",
+ "E10 XGB B Fdst BS2->BS1: FPR": "0.7548 \u00b1 0.0000 (n=3)"
+}

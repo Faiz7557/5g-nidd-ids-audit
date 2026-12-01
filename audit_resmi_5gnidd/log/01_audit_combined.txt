@@ -1,0 +1,43 @@
+shape (1215890, 52) n_feat46 46
+{'Benign': 477737, 'UDPFlood': 457340, 'HTTPFlood': 140812, 'SlowrateDoS': 73124, 'TCPConnectScan': 20052, 'SYNScan': 20043, 'UDPScan': 15906, 'SYNFlood': 9721, 'ICMPFlood': 1155}
+{'Malicious': 738153, 'Benign': 477737}
+segments 2 index resets 1 offset drops 19 blocks 20
+     seg    rows  benign           types       tools
+blk                                                 
+1      1   11450    1431         SYNScan        Nmap
+2      1   11645    1623  TCPConnectScan        Nmap
+3      1   10043    2156         UDPScan        Nmap
+4      1   18279   17666       ICMPFlood      Hping3
+5      1  467717  291906        UDPFlood      Hping3
+6      1   44636   39844        SYNFlood      Hping3
+7      1   93803   17682       HTTPFlood   Goldeneye
+8      1   31015   24808     SlowrateDoS   Slowloris
+9      1   38120    8235     SlowrateDoS  Torshammer
+10     1    1608    1608                            
+11     2   11526    1502         SYNScan        Nmap
+12     2   11653    1623  TCPConnectScan        Nmap
+13     2   10305    2286         UDPScan        Nmap
+14     2   14452   13910       ICMPFlood      Hping3
+15     2  286197    4668        UDPFlood      Hping3
+16     2   14108    9179        SYNFlood      Hping3
+17     2   93650   28959       HTTPFlood   Goldeneye
+18     2   12656    5609     SlowrateDoS   Slowloris
+19     2   31669    1684     SlowrateDoS  Torshammer
+20     2    1358    1358                            
+block5 benign 291906 block15 udpflood 281529
+greedy in-order exact matches (44 feat): 281529 of 281529
+  of those, identical on all 46 feat: 281528
+  group A first/last row index: 232349 517474  block5 benign after A excluded: 10377
+ceiling A asli          Label        acc_max=76.8458% conflicting_rows=632382
+ceiling A asli          Attack Type  acc_max=76.8455% conflicting_rows=632391
+ceiling B tanpa grupA   Label        acc_max=100.0000% conflicting_rows=0
+ceiling B tanpa grupA   Attack Type  acc_max=99.9996% conflicting_rows=9
+redundant A: 807235 of 1215890; dedup rows=408655
+redundant B: 559414 of 934361; dedup rows=374947
+seg  State  sTtl 
+1    REQ    63.0     1385
+     RST    63.0      536
+            64.0     2866
+            255.0       5
+2    RST    63.0     4929
+seg2 benign sTtl 64/255: {'Benign': 15529}

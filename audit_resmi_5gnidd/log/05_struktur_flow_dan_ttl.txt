@@ -1,0 +1,64 @@
+== 1. IP sumber serangan per segmen dan jenis serangan
+seg  Attack Type     Attack Tool
+1    HTTPFlood       Goldeneye       {'10.155.15.3': 76121}
+     ICMPFlood       Hping3            {'10.155.15.9': 613}
+     SYNFlood        Hping3           {'10.155.15.4': 4792}
+     SYNScan         Nmap            {'10.155.15.1': 10019}
+     SlowrateDoS     Slowloris        {'10.155.15.0': 6207}
+                     Torshammer      {'10.155.15.4': 29885}
+     TCPConnectScan  Nmap            {'10.155.15.1': 10022}
+     UDPFlood        Hping3         {'10.155.15.4': 175811}
+     UDPScan         Nmap             {'10.155.15.9': 7887}
+2    HTTPFlood       Goldeneye       {'10.155.15.6': 64691}
+     ICMPFlood       Hping3            {'10.155.15.3': 542}
+     SYNFlood        Hping3           {'10.155.15.3': 4929}
+     SYNScan         Nmap           {'10.155.15.14': 10024}
+     SlowrateDoS     Slowloris        {'10.155.15.6': 7047}
+                     Torshammer      {'10.155.15.3': 29985}
+     TCPConnectScan  Nmap           {'10.155.15.14': 10030}
+     UDPFlood        Hping3         {'10.155.15.7': 281529}
+     UDPScan         Nmap             {'10.155.15.3': 8019}
+grup A SrcAddr: {'10.155.15.7': 281529}  DstAddr: {'10.41.150.68': 281529}
+Benign ke server target (semua protokol): 281529  dari server target: 0
+dTtl TCP, ke target vs bukan: {False: {nan: 6951, 117.0: 1828, 64.0: 1473, 63.0: 1311}, True: {59.0: 222247, nan: 41506}}
+
+== 2. Struktur record Argus (data B)
+Cause: {'Status': 513198, 'Start': 420461, 'Shutdown': 702}
+baris tes acak yang flow 5-tuple-nya juga ada di data latih: 88.26%
+  per kelas (%): {'Benign': 95.3, 'HTTPFlood': 98.5, 'ICMPFlood': 100.0, 'SYNFlood': 30.7, 'SYNScan': 0.4, 'SlowrateDoS': 97.4, 'TCPConnectScan': 0.1, 'UDPFlood': 92.6, 'UDPScan': 0.2}
+                 baris         flow_unik        porsi_flow_terbesar       
+seg                  1       2         1      2                   1      2
+Attack Type                                                               
+Benign          125430   70778      8022   4969               0.567  0.573
+HTTPFlood        76121   64691     13892  13575               0.000  0.000
+ICMPFlood          613     542         1      1               1.000  1.000
+SYNFlood          4792    4929      2632   4924               0.001  0.000
+SYNScan          10019   10024      9995  10000               0.000  0.000
+SlowrateDoS      36092   37032      9879  10205               0.000  0.000
+TCPConnectScan   10022   10030     10018  10026               0.000  0.000
+UDPFlood        175811  281529     65305  65508               0.000  0.000
+UDPScan           7887    8019      7877   8008               0.001  0.000
+segmen 1 flow Benign terbesar: {'10.255.248.200|10.41.150.66|nan|nan|udp': 71075, '10.50.150.200|10.155.15.1|0x0008|0x0800|icmp': 9521}
+segmen 2 flow Benign terbesar: {'10.255.248.200|10.41.150.67|nan|nan|udp': 40547, '10.50.150.200|10.155.15.6|0x0008|0x0600|icmp': 4879}
+flow ICMP Flood: {'10.155.15.9|10.41.150.68|0x0008|0x1270|icmp': 613, '10.155.15.3|10.41.150.68|0x0008|0x156f|icmp': 542}
+
+== 3. SYN Flood segmen 1, model 9 kelas dilatih di segmen 2 (data B)
+[46 fitur, seed 1] recall SYN Flood=0.112 prediksi={'Benign': 2871, 'TCPConnectScan': 1385, 'SYNFlood': 536}
+[46 fitur, seed 2] recall SYN Flood=0.112 prediksi={'Benign': 2871, 'TCPConnectScan': 1385, 'SYNFlood': 536}
+[46 fitur, seed 3] recall SYN Flood=0.112 prediksi={'Benign': 2871, 'TCPConnectScan': 1385, 'SYNFlood': 536}
+col_0        Benign  SYNFlood  TCPConnectScan
+State sTtl                                   
+REQ   63.0        0         0            1385
+RST   63.0        0       536               0
+      64.0     2866         0               0
+      255.0       5         0               0
+[42 fitur tanpa TTL/hop, seed 1] recall SYN Flood=0.711 prediksi={'SYNFlood': 3407, 'SYNScan': 1321, 'TCPConnectScan': 55, 'UDPScan': 6, 'Benign': 3}
+[42 fitur tanpa TTL/hop, seed 2] recall SYN Flood=0.711 prediksi={'SYNFlood': 3407, 'SYNScan': 1321, 'TCPConnectScan': 55, 'UDPScan': 6, 'Benign': 3}
+[42 fitur tanpa TTL/hop, seed 3] recall SYN Flood=0.711 prediksi={'SYNFlood': 3407, 'SYNScan': 1321, 'TCPConnectScan': 55, 'UDPScan': 6, 'Benign': 3}
+col_0        Benign  SYNFlood  SYNScan  TCPConnectScan  UDPScan
+State sTtl                                                     
+REQ   63.0        3         0     1321              55        6
+RST   63.0        0       536        0               0        0
+      64.0        0      2866        0               0        0
+      255.0       0         5        0               0        0
+IP sumber SYN Flood segmen 1 per sTtl: {63.0: {'10.155.15.4': 1921}, 64.0: {'10.155.15.4': 2866}, 255.0: {'10.155.15.4': 5}}
