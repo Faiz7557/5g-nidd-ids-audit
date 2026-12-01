@@ -29,7 +29,7 @@
 - Kunci OpenAI hanya di env API. Tidak pernah di web, log, repo, atau chat.
 - Ukuran artefak: tiap file < 50 MB, total `dashboard/artifacts/` < 150 MB (02 §10).
 - Data mentah `data/` tidak pernah di-commit. Tes yang butuh data mentah diberi `@pytest.mark.data` dan di-skip otomatis bila `data/5gnidd_resmi/extract/BTS1_BTS2_fields_preserved.csv` tidak ada.
-- Setiap commit diakhiri baris `Co-Authored-By:` model yang mengerjakan task (mis. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`).
+- Pesan commit atas nama pemilik repo saja: **tanpa** baris `Co-Authored-By` Claude dan tanpa "Generated with Claude" (hook lokal pengguna menolak commit seperti itu).
 
 ## Review Focus
 
