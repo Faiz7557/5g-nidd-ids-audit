@@ -49,7 +49,7 @@ Beda dari caliber-final: inferensi butuh Python (XGBoost/scikit-learn), jadi API
 |---|---|---|
 | Web | Next.js 16 (App Router) + React 19 + TypeScript | Sama dengan caliber-final (16.4.5). **Versi ini punya breaking changes**: eksekutor wajib membaca `node_modules/next/dist/docs/` sebelum menulis routing, caching, atau `proxy.ts` |
 | Styling | Tailwind CSS 4 + CSS variables (token di 04 §3) | Tanpa UI kit besar |
-| Chart | Recharts 3 | Heatmap confusion matrix dibuat dengan CSS grid |
+| Chart | Apache ECharts 6 (impor modular `echarts/core`, wrapper `'use client'` sendiri, tanpa `echarts-for-react`) | Heatmap confusion matrix tetap dibuat dengan CSS grid (`ConfusionGrid`) |
 | Ikon | lucide-react | |
 | Tipe API | `openapi-typescript` (dev dependency) menghasilkan `web/lib/api-types.ts` dari `/openapi.json` | Mencegah drift kontrak |
 | E2E | Playwright | Satu suite smoke (06 Task 21) |

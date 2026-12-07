@@ -18,7 +18,7 @@
 
 **Architecture:** Pipeline Python offline menulis `nidd.db` (SQLite read-only) + 8 model live. FastAPI membaca DB, menjalankan mesin readiness (fungsi murni), replay, cek upload, dan asisten OpenAI. Next.js 16 menampilkan 7 halaman bilingual dan memanggil API langsung (CORS).
 
-**Tech Stack:** Python 3.12, pandas, scikit-learn, xgboost, FastAPI, pytest · Next.js 16, React 19, TypeScript, Tailwind 4, Recharts 3, lucide-react, Vitest, Playwright · SQLite · Vercel + Hugging Face Spaces.
+**Tech Stack:** Python 3.12, pandas, scikit-learn, xgboost, FastAPI, pytest · Next.js 16, React 19, TypeScript, Tailwind 4, Apache ECharts 6, lucide-react, Vitest, Playwright · SQLite · Vercel + Hugging Face Spaces.
 
 **Spec:** [01_PRD.md](01_PRD.md), [02_TRD.md](02_TRD.md), [03_APP_FLOW.md](03_APP_FLOW.md), [04_DESIGN_BRIEF.md](04_DESIGN_BRIEF.md), [05_BACKEND_SCHEMA.md](05_BACKEND_SCHEMA.md). Plan ini berargumen dari spec; eksekutor membaca bagian spec yang dirujuk task-nya.
 
@@ -923,7 +923,7 @@ test("cfg defaults on garbage", () => {
 ### Task 13: Komponen inti [Sonnet] · NFR-03
 
 **Files:**
-- Create: semua komponen 04 §5 di `dashboard/web/components/` kecuali `ask-panel.tsx`, `search.tsx`, `tour.tsx` (Task 20–21), ditambah `components/charts/{bar,dot,slope,timeline}.tsx`
+- Create: semua komponen 04 §5 di `dashboard/web/components/` kecuali `ask-panel.tsx`, `search.tsx`, `tour.tsx` (Task 20–21), ditambah `lib/echarts.ts` (registrasi modular), `components/charts/echart.tsx` (wrapper), dan `components/charts/{bar,dot,slope,timeline}.tsx`
 - Create: `dashboard/web/app/_dev/components/page.tsx`, `dashboard/web/e2e/pages.spec.ts`
 
 **Interfaces:**
@@ -938,6 +938,7 @@ test("cfg defaults on garbage", () => {
   - `SegmentedControl`: `role="radiogroup"` dengan navigasi panah.
   - `ConfusionGrid`: dinormalisasi per baris.
   - Setiap chart menerima `ariaLabel` dan merender tabel `sr-only`.
+  - Chart memakai Apache ECharts lewat skill `echarts`: `lib/echarts.ts` hanya mendaftarkan `BarChart`, `LineChart`, `ScatterChart`, komponen grid/tooltip/legend/dataset/aria/markLine/markArea, dan `CanvasRenderer`. `echart.tsx` = `'use client'`, `init` saat mount, `ResizeObserver` → `resize()`, `dispose()` saat unmount, `setOption(..., { notMerge: true })`. Option tiap chart dibangun fungsi murni (`build*Option`) yang dites Vitest; jsdom tidak punya canvas, jadi render chart dicek di e2e (`canvas` muncul di container).
   - Halaman `/_dev/components` hanya dirender bila `process.env.NODE_ENV !== "production"` (selain itu `notFound()`).
 - [ ] **Step 4: Jalankan** `npm run lint`, `npm run build`, e2e. Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): core UI components`.

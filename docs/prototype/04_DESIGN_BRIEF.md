@@ -170,7 +170,7 @@ Contoh (angka dari konfigurasi bawaan; di UI angka tetap datang dari API):
 
 ## 7. Aturan grafik
 
-- Recharts. Tanpa animasi masuk lebih dari 300 ms; hormati `prefers-reduced-motion`.
+- Apache ECharts 6. Tanpa animasi masuk lebih dari 300 ms (`animationDuration` ≤ 300); hormati `prefers-reduced-motion` (`animation: false`). `aria.enabled` selalu aktif. Warna diambil dari token §3, bukan palet bawaan ECharts; `backgroundColor: 'transparent'`.
 - Setiap grafik punya judul berupa kalimat ("Skor turun saat model pindah lokasi"), bukan "Grafik macro-F1".
 - Label langsung pada data lebih diutamakan daripada legend. Legend hanya bila > 3 seri.
 - Sumbu skor dimulai dari 0, kecuali grafik "zoom" yang diberi label "sumbu dipotong".
