@@ -1,0 +1,172 @@
+# Panduan menjalankan `pipeline_model_zoo` di Kaggle (paralel + estafet)
+
+Notebook: `notebook/pipeline_model_zoo.ipynb`. Sumber teksnya `notebook/pipeline_model_zoo.py` (format jupytext; buat ulang `.ipynb` dengan `jupytext --to ipynb notebook/pipeline_model_zoo.py`).
+
+Notebook lama `pipeline_eksperimen_inti.*` **tidak diubah**: angka paper v2 berasal dari sana.
+
+## 1. Gambaran singkat
+
+Notebook ini menjalankan semua eksperimen inti (E1, E3, E4, E5, E8, E10) untuk 14 model, lalu studi tuning E12, explainability, dan analisis kesalahan. Pekerjaannya dibagi menjadi beberapa tahap dan shard:
+
+| Tahap | `STAGE` | `SHARD` | Model | Mesin | Run (FULL) |
+|---|---|---|---|---|---|
+| 1a | `RUN` | `gbdt` | xgb, lgbm, cat, ens | GPU | 580 |
+| 1b | `RUN` | `nn` | mlp, cnn1d, cnn2d | GPU | 435 |
+| 1c | `RUN` | `classic` | majority, random, lr, svm, knn, dt, rf | CPU | 747 |
+| 2 | `TUNE` | – | 2 model terbaik: default vs Grid vs Random vs Optuna-TPE | GPU | 2 model × 2 skenario × 4 metode × 3 seed |
+| 3 | `ANALYZE` | – | gabung, uji statistik, grafik, explainability, analisis kesalahan | CPU | – |
+
+Tahap 1a, 1b, dan 1c **independen** dan bisa jalan bersamaan. Tahap 2 menunggu ketiganya selesai, karena "2 model terbaik" dipilih dari hasil mereka. Tahap 3 paling akhir.
+
+Setiap tahap boleh **diestafet**: satu sesi Kaggle maksimal 12 jam. Notebook berhenti memulai run baru setelah 10,5 jam (`budget_h`), menyimpan semua yang sudah selesai, lalu sesi berikutnya melanjutkan dari situ.
+
+### Perkiraan waktu (kasar, belum diukur di Kaggle)
+
+| Shard | Perkiraan total | Sesi 12 jam |
+|---|---|---|
+| `gbdt` | 15–25 jam GPU | 2–3 |
+| `nn` | 25–50 jam GPU | 3–5 |
+| `classic` | 30–50 jam CPU | 3–5 |
+
+Perkiraan ini disusun dari waktu latih notebook lama (243 run, total `fit_s` ≈ 0,93 jam) ditambah perkiraan per model baru. Angka sebenarnya terlihat di log sesi pertama: baris `[i/n] ... t=…m` menunjukkan menit berjalan. Hitung ulang setelah sesi pertama tiap shard.
+
+**Kuota GPU Kaggle sekitar 30 jam per minggu per akun.** Shard `nn` bisa menghabiskan kuota satu akun sendirian. Jadi:
+- Jalankan `gbdt` dan `nn` di **akun anggota yang berbeda**.
+- `classic` memakai CPU, jadi tidak memakai kuota GPU dan bisa di akun mana saja.
+- Bila shard terlalu lama, pecah lagi dengan `PIPELINE_MODELS` (§6).
+
+## 2. Persiapan (sekali)
+
+1. **Unggah notebook.** Di Kaggle: *Create → New Notebook → File → Import Notebook*, pilih `notebook/pipeline_model_zoo.ipynb`. Buat **satu notebook per tahap/shard**, misalnya `zoo-gbdt`, `zoo-nn`, `zoo-classic`, `zoo-tune`, `zoo-analyze`. Notebook yang sama tidak bisa menjalankan dua sesi sekaligus.
+2. **Data.** Pilih salah satu:
+   - Aktifkan *Settings → Internet → On*. Notebook mengunduh `BTS1_BTS2_fields_preserved.csv` dari Etsin dan mengecek SHA-256.
+   - Atau lampirkan dataset Kaggle yang berisi file itu (*Add Input*). Notebook mencarinya di `/kaggle/input/**`.
+3. **Accelerator.** `zoo-gbdt`, `zoo-nn`, `zoo-tune`: *Settings → Accelerator → GPU T4 x1* (atau P100). `zoo-classic` dan `zoo-analyze`: CPU (*None*).
+4. **(Disarankan) Lampirkan hasil notebook lama.** Buat dataset privat, misalnya `5gnidd-hasil-v2`, dari isi folder `paper/script/kaggle_results/` (minimal `tuned_params.json` dan `results.jsonl`). Lampirkan ke `zoo-gbdt`, `zoo-classic`, dan `zoo-analyze`. Dengan begitu:
+   - dt/rf/xgb memakai setelan tuning yang sama dengan paper v2, sehingga angkanya bisa dibandingkan.
+   - `ANALYZE` §10.1 memeriksa apakah run dt/rf/xgb terulang dengan angka yang sama (`reproduksi_vs_lama.csv`).
+   - **Jangan** mengunggah folder `data/`, `Dataset/`, atau `.env`.
+5. **Atur tahap.** Di sel kode pertama, ubah tiga baris ini:
+
+   ```python
+   STAGE = os.environ.get('PIPELINE_STAGE') or 'RUN'      # RUN | TUNE | ANALYZE
+   SHARD = os.environ.get('PIPELINE_SHARD') or 'gbdt'     # gbdt | nn | classic | all
+   MODE = os.environ.get('PIPELINE_MODE') or 'FULL'       # FULL | SMOKE
+   ```
+
+   Contoh untuk `zoo-nn`: `STAGE ... or 'RUN'`, `SHARD ... or 'nn'`.
+
+## 3. Menjalankan satu shard (tahap 1a/1b/1c)
+
+1. Klik **Save Version → Save & Run All (Commit)**. Sesi berjalan di latar belakang, jadi browser boleh ditutup.
+2. Setelah selesai, buka versi itu dan lihat bagian akhir log sel §8:
+   - `>>> SHARD SELESAI.` berarti shard ini selesai. Lanjut ke §5.
+   - `>>> BELUM SELESAI. ...` berarti masih ada run tersisa (jumlahnya ada di `skipped_<shard>.json`). Lanjutkan dengan estafet (§4).
+3. Grafik progres ada di tab *Output → figures/* (`plan_<shard>.png`, `run_<shard>_progres.png`, dan grafik data `data_0*.png`).
+
+## 4. Estafet (melanjutkan sesi yang terputus atau kehabisan waktu)
+
+Prinsipnya, output versi terakhir dilampirkan sebagai input ke versi berikutnya. Saat mulai, notebook (§0 *Estafet*) melakukan hal berikut:
+- Menggabungkan `results_<shard>.jsonl`, `tuned_<shard>.json`, `confusions_*`, `synflood_*`, dan `explain_*` dari input ke folder kerja.
+- Menyalin `models/` dan `preds/` dari input. Output versi baru selalu **kumulatif** (berisi semua run sejauh ini).
+- Melewati run yang kuncinya sudah ada di `results_<shard>.jsonl`.
+
+Langkah:
+
+1. Di notebook yang sama, klik **Add Input → Your Work → Notebooks** (atau tab *Notebook Output Files*), pilih notebook ini sendiri, **versi terakhir**.
+2. Bila input versi lama masih terpasang, lepas saja. Tidak berbahaya kalau tetap ada (duplikat dibuang menurut kunci), tetapi menambah waktu salin.
+3. **Save Version → Save & Run All** lagi.
+4. Ulangi sampai log menulis `>>> SHARD SELESAI.`
+
+Sesi yang mati di tengah jalan (error, listrik, kuota habis) juga aman. Sebuah run baru dicatat di `results_<shard>.jsonl` **setelah** model, prediksi, dan explainability-nya tersimpan. Run yang terpotong akan diulang dari awal.
+
+**Estafet lintas akun.** Bila sesi lanjutan dijalankan dari akun lain:
+1. Di versi terakhir, buka *Output → New Dataset* untuk membuat dataset dari output itu.
+2. Bagikan dataset ke anggota tim (*Settings → Sharing*).
+3. Anggota itu melampirkannya sebagai input di salinan notebooknya, dengan `SHARD` yang sama.
+
+## 5. Tahap 2: `TUNE` (E12)
+
+1. Buka `zoo-tune` dan set `STAGE = 'TUNE'`. Pakai GPU.
+2. Lampirkan **output versi terakhir ketiga shard** sebagai input. Notebook memilih 2 model terbaik menurut rata-rata macro-F1 per flow pada data B, F2, BS2→BS1, 9 kelas. Untuk memaksa pilihan, tambahkan sel paling atas: `import os; os.environ['PIPELINE_TOP2'] = 'xgb,lgbm'`.
+3. Save & Run All. Estafetnya sama seperti §4: lampirkan output versi terakhir `zoo-tune` sendiri. Trial yang sudah selesai disimpan di `trials_tune.jsonl`, dan studi Optuna dilanjutkan dari trial itu.
+4. Selesai bila log menulis `>>> TUNE SELESAI.`
+
+## 6. Memecah shard lebih kecil (opsional)
+
+Bila satu shard terlalu lama, jalankan sebagian modelnya di notebook lain. Tambahkan sel paling atas:
+
+```python
+import os
+os.environ['PIPELINE_MODELS'] = 'knn'          # contoh: KNN sendirian
+```
+
+Tag shard otomatis menjadi `custom-knn`. File-nya `results_custom-knn.jsonl` dan seterusnya, dan estafetnya pakai tag yang sama. Supaya tidak ada run yang dobel, **keluarkan model itu dari shard asalnya** dengan mengisi `PIPELINE_MODELS` di notebook asal dengan sisa modelnya, misalnya `'majority,random,lr,svm,dt,rf'`. Run yang terlanjur dobel tidak merusak hasil, karena `ANALYZE` membuang duplikat menurut kunci.
+
+## 7. Tahap 3: `ANALYZE`
+
+1. Buka `zoo-analyze`, set `STAGE = 'ANALYZE'`, pakai CPU.
+2. Lampirkan output terakhir `zoo-gbdt`, `zoo-nn`, `zoo-classic`, `zoo-tune`, dan dataset hasil lama (§2.4).
+3. Save & Run All. Isi output:
+
+| File | Isi |
+|---|---|
+| `results_all.jsonl` | Gabungan semua run (1 baris per run) |
+| `leaderboard.csv` | Papan peringkat per model: P1, P2flow, P3a, P3b, per flow, recall SYN, TTL F2 vs F3, ECE, waktu, ukuran |
+| `summary_E*.csv`, `summary_recall_per_class.csv` | Rata-rata ± simpangan baku per konfigurasi |
+| `rank_friedman.csv` | Peringkat rata-rata (uji Friedman + Nemenyi) |
+| `summary_E12.csv` | Hasil studi tuning: skor validasi vs uji lintas BS per metode |
+| `perm_importance_P3b.csv`, `recall_per_kelas_P3b.csv`, `hard_examples_top.csv` | Explainability dan analisis kesalahan |
+| `reproduksi_vs_lama.csv` | Selisih dt/rf/xgb terhadap paper v2 |
+| `headline_zoo.json` | Angka ringkas untuk paper |
+| `figures/data_*.png` | EDA: kelas, versi data, nilai kosong, pergeseran KS, sTtl, PCA, korelasi, batas akurasi |
+| `figures/an_01…an_15*.png` | Heatmap model × skenario, penurunan lintas BS, sebaran per keluarga, efek TTL, Pareto, diagram CD, kalibrasi, permutation importance, SHAP per kelas, matriks konfusi semua model, hard examples, P4, SYN per sTtl, konvergensi tuning |
+
+4. Unduh output (*Output → Download*) dan taruh di `paper/script/kaggle_results_zoo/`. Folder `paper/script/kaggle_results/` tidak diubah. Sesuai `CLAUDE.md`, sebelum angka baru masuk paper: perbarui `02_TRD.md` §5.6 dan `01_PRD.md` §7, jalankan `python paper/script/readiness.py`, lalu bangun ulang paper lewat `paper/script/build.py`.
+
+## 8. Apa yang disimpan per run
+
+| Lokasi | Isi |
+|---|---|
+| `results_<tag>.jsonl` | Satu baris JSON per run: kunci `data\|fitur\|skenario\|rep\|model\|target`, setelan, metrik per record dan per flow, recall/presisi per kelas, P4, ECE/Brier, waktu, ukuran |
+| `models/<kunci>.joblib` | **Setiap model** (preprocessing + model, `joblib` terkompresi) beserta versi library. KNN disimpan sebagai preprocessing + indeks baris latih. Muat dengan `load_model(path)` di notebook yang sama |
+| `preds/<kunci>.npz` | Indeks baris uji (`te`), prediksi (`pred`), dan untuk data B rep 0 skenario P1/P3a/P3b juga probabilitas (`proba`) |
+| `explain_<tag>.jsonl` | Permutation importance (semua model) dan SHAP per kelas (model pohon) untuk konfigurasi kunci |
+| `confusions_<tag>.jsonl`, `synflood_<tag>.jsonl` | Matriks konfusi (rep 0) dan rincian SYN Flood per State/sTtl |
+
+Perkiraan ukuran output per shard: beberapa GB, di bawah batas `/kaggle/working` (sekitar 20 GB). Bila mendekati batas, pecah shard (§6).
+
+## 9. Uji cepat lokal (sebelum memakai kuota Kaggle)
+
+Mode `SMOKE` memakai 3% data, 1 seed, 2 fold, dan 2 epoch. Gunanya hanya memastikan kode jalan, bukan untuk angka.
+
+```powershell
+$env:PIPELINE_MODE='SMOKE'; $env:PIPELINE_DATA='data/5gnidd_resmi/extract'; $env:PIPELINE_EXPS='E4,E5,E10'; $env:MPLBACKEND='Agg'
+```
+
+```powershell
+$env:PIPELINE_SHARD='gbdt'; $env:PIPELINE_OUT='out_zoo/gbdt'; python -u notebook/pipeline_model_zoo.py
+```
+
+Ulangi untuk `nn` dan `classic` (bisa di tiga terminal sekaligus). Untuk menguji estafet, set `$env:PIPELINE_BUDGET_H='0.05'` lalu jalankan ulang dengan `$env:PIPELINE_PREV='out_zoo/gbdt'` dan `PIPELINE_OUT` baru. Tahap berikutnya:
+
+```powershell
+$env:PIPELINE_STAGE='TUNE'; $env:PIPELINE_PREV='out_zoo/gbdt,out_zoo/nn,out_zoo/classic'; $env:PIPELINE_OUT='out_zoo/tune'; python -u notebook/pipeline_model_zoo.py
+```
+
+```powershell
+$env:PIPELINE_STAGE='ANALYZE'; $env:PIPELINE_PREV='out_zoo/gbdt,out_zoo/nn,out_zoo/classic,out_zoo/tune'; $env:PIPELINE_OUT='out_zoo/analyze'; python -u notebook/pipeline_model_zoo.py
+```
+
+Folder `out_zoo/` jangan di-commit.
+
+## 10. Masalah umum
+
+| Gejala | Penyebab / solusi |
+|---|---|
+| `PERINGATAN: shard ini berisi model GPU tetapi GPU tidak aktif` | Accelerator belum GPU. Ubah di *Settings*, lalu jalankan ulang |
+| `SHA-256 CSV tidak cocok` | File data berbeda dari rilis resmi Etsin. Pakai file resmi |
+| `Hasil shard tidak ditemukan` (TUNE) | Output shard belum dilampirkan. Lampirkan, atau set `PIPELINE_TOP2` |
+| Run yang sama terus diulang tiap sesi | Output versi sebelumnya belum dilampirkan sebagai input, atau `SHARD`/`PIPELINE_MODELS` berbeda dari sesi sebelumnya (tag file berubah) |
+| CatBoost GPU error | Jalankan `cat` di notebook terpisah dengan `PIPELINE_MODELS='cat'` dan CPU, lalu keluarkan `cat` dari shard `gbdt` |
+| Disk penuh | Pecah shard (§6). Lepas input versi lama yang tidak perlu |
