@@ -37,6 +37,8 @@ Perkiraan ini disusun dari waktu latih notebook lama (243 run, total `fit_s` ≈
 
 ### Pembagian yang disarankan: 5 notebook paralel dengan waktu yang rata
 
+Pembagian per anggota dan langkah-langkahnya: `notebook/PANDUAN_TIM_MODEL_ZOO.md`.
+
 Shard `gbdt`, `nn`, dan `classic` tidak sama berat. Untuk meratakan, pakai `PIPELINE_PART='k/n'`: run shard dibagi menjadi `n` bagian, dan setiap bagian mendapat porsi yang sama dari **setiap** model. Bobotnya jumlah rep × jumlah baris data. Karena isinya sama, waktu tiap bagian mirip walaupun kecepatan tiap model belum diketahui. Semua rep dari satu setelan tuning selalu masuk bagian yang sama, jadi tuning tidak dihitung dua kali.
 
 | Notebook | `PIPELINE_SHARD` | `PIPELINE_PART` | Mesin | Tag file | Perkiraan |
