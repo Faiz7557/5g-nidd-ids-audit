@@ -35,6 +35,31 @@ Perkiraan ini disusun dari waktu latih notebook lama (243 run, total `fit_s` ≈
 - `classic` memakai CPU, jadi tidak memakai kuota GPU dan bisa di akun mana saja.
 - Bila shard terlalu lama, pecah lagi dengan `PIPELINE_MODELS` (§6).
 
+### Pembagian yang disarankan: 5 notebook paralel dengan waktu yang rata
+
+Shard `gbdt`, `nn`, dan `classic` tidak sama berat. Untuk meratakan, pakai `PIPELINE_PART='k/n'`: run shard dibagi menjadi `n` bagian, dan setiap bagian mendapat porsi yang sama dari **setiap** model. Bobotnya jumlah rep × jumlah baris data. Karena isinya sama, waktu tiap bagian mirip walaupun kecepatan tiap model belum diketahui. Semua rep dari satu setelan tuning selalu masuk bagian yang sama, jadi tuning tidak dihitung dua kali.
+
+| Notebook | `PIPELINE_SHARD` | `PIPELINE_PART` | Mesin | Tag file | Perkiraan |
+|---|---|---|---|---|---|
+| `zoo-gpu-1` | `gpu` (gbdt + nn) | `1/3` | GPU, akun A | `gpu-p1of3` | 13–25 jam |
+| `zoo-gpu-2` | `gpu` | `2/3` | GPU, akun B | `gpu-p2of3` | 13–25 jam |
+| `zoo-gpu-3` | `gpu` | `3/3` | GPU, akun C | `gpu-p3of3` | 13–25 jam |
+| `zoo-cpu-1` | `classic` | `1/2` | CPU, akun mana saja | `classic-p1of2` | 15–25 jam |
+| `zoo-cpu-2` | `classic` | `2/2` | CPU, akun mana saja | `classic-p2of2` | 15–25 jam |
+
+Tambahkan sel ini paling atas di tiap notebook (contoh untuk `zoo-gpu-2`):
+
+```python
+import os
+os.environ['PIPELINE_SHARD'] = 'gpu'
+os.environ['PIPELINE_PART'] = '2/3'
+```
+
+- Setiap bagian butuh sekitar 2 sesi 12 jam (estafet §4). Satu bagian GPU muat dalam kuota mingguan satu akun, jadi tiga bagian GPU dijalankan di **tiga akun berbeda**.
+- **Jangan mengubah `PIPELINE_SHARD`/`PIPELINE_PART` di tengah estafet.** Tag file ikut berubah, dan run yang sudah selesai akan diulang.
+- Rata di dalam kelompok GPU dan di dalam kelompok CPU sudah dijamin pembagian ini. Rata **antar** kelompok (GPU vs CPU) masih bergantung pada perkiraan kasar di atas. Bila log sesi pertama (`t=…m`) menunjukkan selisih besar, ganti jumlah bagiannya (misalnya `gpu` 4 bagian, `classic` 1 bagian) **sebelum** mulai estafet.
+- `TUNE` dan `ANALYZE` membaca semua `results_*.jsonl`, jadi cukup lampirkan output kelima notebook.
+
 ## 2. Persiapan (sekali)
 
 1. **Unggah notebook.** Di Kaggle: *Create → New Notebook → File → Import Notebook*, pilih `notebook/pipeline_model_zoo.ipynb`. Buat **satu notebook per tahap/shard**, misalnya `zoo-gbdt`, `zoo-nn`, `zoo-classic`, `zoo-tune`, `zoo-analyze`. Notebook yang sama tidak bisa menjalankan dua sesi sekaligus.
@@ -88,7 +113,7 @@ Sesi yang mati di tengah jalan (error, listrik, kuota habis) juga aman. Sebuah r
 ## 5. Tahap 2: `TUNE` (E12)
 
 1. Buka `zoo-tune` dan set `STAGE = 'TUNE'`. Pakai GPU.
-2. Lampirkan **output versi terakhir ketiga shard** sebagai input. Notebook memilih 2 model terbaik menurut rata-rata macro-F1 per flow pada data B, F2, BS2→BS1, 9 kelas. Untuk memaksa pilihan, tambahkan sel paling atas: `import os; os.environ['PIPELINE_TOP2'] = 'xgb,lgbm'`.
+2. Lampirkan **output versi terakhir semua shard** (ketiga shard, atau kelima notebook bila memakai `PIPELINE_PART`) sebagai input. Notebook memilih 2 model terbaik menurut rata-rata macro-F1 per flow pada data B, F2, BS2→BS1, 9 kelas. Untuk memaksa pilihan, tambahkan sel paling atas: `import os; os.environ['PIPELINE_TOP2'] = 'xgb,lgbm'`.
 3. Save & Run All. Estafetnya sama seperti §4: lampirkan output versi terakhir `zoo-tune` sendiri. Trial yang sudah selesai disimpan di `trials_tune.jsonl`, dan studi Optuna dilanjutkan dari trial itu.
 4. Selesai bila log menulis `>>> TUNE SELESAI.`
 
@@ -106,7 +131,7 @@ Tag shard otomatis menjadi `custom-knn`. File-nya `results_custom-knn.jsonl` dan
 ## 7. Tahap 3: `ANALYZE`
 
 1. Buka `zoo-analyze`, set `STAGE = 'ANALYZE'`, pakai CPU.
-2. Lampirkan output terakhir `zoo-gbdt`, `zoo-nn`, `zoo-classic`, `zoo-tune`, dan dataset hasil lama (§2.4).
+2. Lampirkan output terakhir semua notebook RUN (`zoo-gbdt`, `zoo-nn`, `zoo-classic`, atau kelima `zoo-gpu-*`/`zoo-cpu-*`), `zoo-tune`, dan dataset hasil lama (§2.4).
 3. Save & Run All. Isi output:
 
 | File | Isi |

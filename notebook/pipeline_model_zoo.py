@@ -69,7 +69,8 @@ ON_KAGGLE = 'KAGGLE_KERNEL_RUN_TYPE' in os.environ
 
 # ===== UBAH DI SINI SAAT MENJALANKAN DI KAGGLE (atau pakai variabel lingkungan) =====
 STAGE = os.environ.get('PIPELINE_STAGE') or 'RUN'      # RUN | TUNE | ANALYZE
-SHARD = os.environ.get('PIPELINE_SHARD') or 'gbdt'     # gbdt | nn | classic | all   (hanya untuk STAGE=RUN)
+SHARD = os.environ.get('PIPELINE_SHARD') or 'gbdt'     # gbdt | nn | classic | gpu | all   (hanya untuk STAGE=RUN)
+PART = os.environ.get('PIPELINE_PART') or ''           # mis. '1/3': bagian ke-1 dari 3 bagian rata shard ini; '' = utuh
 MODE = os.environ.get('PIPELINE_MODE') or 'FULL'       # FULL | SMOKE (uji cepat 3% data)
 # ===================================================================================
 
@@ -96,10 +97,14 @@ BASE = ['majority', 'random']
 LEARN = ['lr', 'svm', 'knn', 'dt', 'rf', 'xgb', 'lgbm', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens']
 SHARDS = {'gbdt': ['xgb', 'lgbm', 'cat', 'ens'], 'nn': ['mlp', 'cnn1d', 'cnn2d'],
           'classic': ['majority', 'random', 'lr', 'svm', 'knn', 'dt', 'rf']}
+SHARDS['gpu'] = SHARDS['gbdt'] + SHARDS['nn']
 SHARDS['all'] = BASE + LEARN
 CUSTOM = [m for m in os.environ.get('PIPELINE_MODELS', '').split(',') if m]
 MODELS = CUSTOM or SHARDS[SHARD]
-TAG = {'RUN': ('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD, 'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
+PART_K, PART_N = map(int, PART.split('/')) if PART else (1, 1)
+assert 1 <= PART_K <= PART_N, f'PIPELINE_PART harus k/n dengan 1 <= k <= n, bukan {PART!r}'
+TAG = {'RUN': (('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD) + (f'-p{PART_K}of{PART_N}' if PART_N > 1 else ''),
+       'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
 SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens'}
 COLORS = dict(zip(sorted(set(FAMILY.values())), plt.get_cmap('tab10').colors))
 T0 = time.time()
@@ -948,6 +953,24 @@ counts = pd.Series([p['model'] for p in PLAN.values()]).value_counts()
 print(f'{len(PLAN)} run unik di seluruh rencana; per model:', counts.to_dict())
 if STAGE == 'RUN':
     PLAN = {k: v for k, v in PLAN.items() if v['model'] in MODELS}
+    if PART_N > 1:
+        # Bagi rata: per model, grup konfigurasi (semua rep satu setelan tuning) dibagikan ke bagian dengan beban
+        # terkecil, bobot = jumlah rep × baris data. Setiap bagian mendapat porsi yang sama dari setiap model,
+        # jadi waktunya mirip tanpa perlu tahu kecepatan tiap model. Rep satu grup tidak terpisah (tuning tidak dobel).
+        groups = {}
+        for k, v in PLAN.items():
+            groups.setdefault((v['model'], v['data'], v['feat'], v['scen'], v['target']), []).append(k)
+        keep = set()
+        for m in MODELS:
+            load = [0] * PART_N
+            mg = sorted(((g, ks) for g, ks in groups.items() if g[0] == m),
+                        key=lambda gk: (-len(gk[1]) * len(VERS[gk[0][1]]), gk[0]))
+            for g, ks in mg:
+                p = load.index(min(load))
+                load[p] += len(ks) * len(VERS[g[1]])
+                if p == PART_K - 1:
+                    keep.update(ks)
+        PLAN = {k: v for k, v in PLAN.items() if k in keep}
     order = {m: i for i, m in enumerate(MODELS)}
     PLAN = dict(sorted(PLAN.items(), key=lambda kv: (order[kv[1]['model']], kv[0])))
     print(f'shard {TAG}: {len(PLAN)} run untuk {MODELS}')
