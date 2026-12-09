@@ -1,0 +1,13 @@
+*
+!requirements.txt
+!api
+!pipeline/__init__.py
+!pipeline/load.py
+!artifacts
+**/.env
+**/.env.*
+**/*.db-*
+**/__pycache__
+**/tests
+api/app.db
+artifacts/models/**/*.tmp

@@ -32,6 +32,31 @@ Raw data is **not** in this repository. Download the official 5G-NIDD files from
 
 Dataset: Samarakoon, S. et al. (2022). *5G-NIDD: A Comprehensive Network Intrusion Detection Dataset Generated over 5G Wireless Network.*
 
+## Menjalankan
+
+Dari `dashboard/`:
+
+```bash
+pip install -r requirements.txt
+uvicorn api.app.main:app --port 8000          # API, http://localhost:8000/health
+cd web && npm ci && npm run dev               # UI, http://localhost:3000
+```
+
+Opsional: salin `dashboard/api/.env.example` ke `dashboard/api/.env` dan isi `OPENAI_API_KEY` untuk jawaban AI (tanpa key, mode templat). Jangan commit `.env`. Image Docker API (port 7860):
+
+```bash
+docker build -f api/Dockerfile -t nidd-api .
+docker run --rm -p 7860:7860 nidd-api
+```
+
+## Deploy
+
+1. Buat Space Hugging Face (SDK Docker) dan token write di <https://huggingface.co/settings/tokens>.
+2. Dari `dashboard/`: `$env:HF_TOKEN="..."; python -m deploy.push_space --space <owner>/nidd-gate-api` (tambahkan `--dry-run` untuk melihat daftar file tanpa mengunggah).
+3. Di Space: *Settings* > *Variables and secrets*, pasang secret `OPENAI_API_KEY` dan `CORS_ORIGINS` (URL Vercel).
+4. Di Vercel: import repo, Root Directory `dashboard/web`, env `NEXT_PUBLIC_API_URL` dan `API_URL` = URL Space.
+5. Cek `<API>/health`: `"ai":"openai"`.
+
 ## Team
 
 Arya Putra Permana, Bunga Amanda Aurora, Faiz Iqbal I'tishom, Muhammad Firdaus, Ryan Zufar Ahmadi.
