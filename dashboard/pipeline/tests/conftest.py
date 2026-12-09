@@ -19,3 +19,16 @@ def pytest_collection_modifyitems(config, items):
 @pytest.fixture(scope="session")
 def mini():
     return load.read_official(FIXTURE)
+
+
+@pytest.fixture(scope="session")
+def db(tmp_path_factory):
+    import sqlite3
+
+    from pipeline import build
+
+    out = tmp_path_factory.mktemp("nidd") / "nidd.db"
+    assert build.main(["--skip-models", "--out", str(out)]) == 0
+    con = sqlite3.connect(out)
+    yield con
+    con.close()
