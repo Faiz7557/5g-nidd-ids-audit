@@ -82,21 +82,26 @@ for p in (FIG, MODEL_DIR, PRED_DIR):
 
 CFG = {
     'FULL': dict(seeds=[0, 1, 2], n_folds=5, tune_rows=150_000, sample_frac=None, budget_h=10.5, nn_epochs=15,
-                 cap={'knn': 200_000, 'svm': 300_000}, perm_rows=5_000, shap_rows=1_000, e12_trials=None),
+                 cap={'knn': 200_000, 'svm': 300_000, 'tabpfn': 10_000}, perm_rows=5_000, shap_rows=1_000, e12_trials=None),
     'SMOKE': dict(seeds=[0], n_folds=2, tune_rows=6_000, sample_frac=0.03, budget_h=1.0, nn_epochs=2,
-                  cap={'knn': 5_000, 'svm': 10_000}, perm_rows=300, shap_rows=100, e12_trials=3),
+                  cap={'knn': 5_000, 'svm': 10_000, 'tabpfn': 1_000}, perm_rows=300, shap_rows=100, e12_trials=3),
 }[MODE]
 RUN_EXPS = os.environ.get('PIPELINE_EXPS', 'E1,E4,E5,E10,E3,E8').split(',')
+SCENS = [s for s in os.environ.get('PIPELINE_SCENS', '').split(',') if s]   # mis. 'P3b' untuk uji cepat; '' = semua
 if os.environ.get('PIPELINE_BUDGET_H'):
     CFG['budget_h'] = float(os.environ['PIPELINE_BUDGET_H'])   # jam; sisa run dilanjutkan sesi estafet berikutnya
 
 FAMILY = {'majority': 'Baseline', 'random': 'Baseline', 'lr': 'Linear', 'svm': 'Linear', 'knn': 'Jarak',
           'dt': 'Pohon tunggal', 'rf': 'Bagging', 'xgb': 'Boosting', 'lgbm': 'Boosting', 'cat': 'Boosting',
-          'mlp': 'Neural', 'cnn1d': 'Neural', 'cnn2d': 'Neural', 'ens': 'Ensemble'}
+          'mlp': 'Neural', 'cnn1d': 'Neural', 'cnn2d': 'Neural', 'ens': 'Ensemble',
+          'resnet': 'Neural', 'ftt': 'Neural-atensi', 'tabnet': 'Neural-atensi', 'tabpfn': 'Fondasi'}
 BASE = ['majority', 'random']
-LEARN = ['lr', 'svm', 'knn', 'dt', 'rf', 'xgb', 'lgbm', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens']
+LEARN = ['lr', 'svm', 'knn', 'dt', 'rf', 'xgb', 'lgbm', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens',
+         'resnet', 'ftt', 'tabnet', 'tabpfn']
+# Shard `tab` (deep tabular + model fondasi) ditambahkan belakangan; shard lain tidak berubah isinya, dan pembagian
+# PIPELINE_PART dihitung per model, jadi kunci run shard lama tetap sama.
 SHARDS = {'gbdt': ['xgb', 'lgbm', 'cat', 'ens'], 'nn': ['mlp', 'cnn1d', 'cnn2d'],
-          'classic': ['majority', 'random', 'lr', 'svm', 'knn', 'dt', 'rf']}
+          'classic': ['majority', 'random', 'lr', 'svm', 'knn', 'dt', 'rf'], 'tab': ['resnet', 'ftt', 'tabnet', 'tabpfn']}
 SHARDS['gpu'] = SHARDS['gbdt'] + SHARDS['nn']
 SHARDS['all'] = BASE + LEARN
 CUSTOM = [m for m in os.environ.get('PIPELINE_MODELS', '').split(',') if m]
@@ -105,7 +110,8 @@ PART_K, PART_N = map(int, PART.split('/')) if PART else (1, 1)
 assert 1 <= PART_K <= PART_N, f'PIPELINE_PART harus k/n dengan 1 <= k <= n, bukan {PART!r}'
 TAG = {'RUN': (('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD) + (f'-p{PART_K}of{PART_N}' if PART_N > 1 else ''),
        'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
-SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens'}
+SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens', 'resnet', 'ftt', 'tabnet'}   # tabpfn: praproses sendiri
+REFIT = {'knn', 'tabpfn'}   # "model" = data latihnya sendiri: disimpan sebagai indeks baris latih, bukan objek model
 # Revisi kode yang mengubah angka, dicatat di kolom `rev` setiap run. Rev 2: `lgbm` memakai min_child_weight=1, karena
 # bawaannya (1e-3) membuat nilai daun meledak pada multikelas timpang. TUNE/ANALYZE membuang run `lgbm` rev < 2
 # (run lama tanpa kolom `rev` = rev 1).
@@ -127,7 +133,7 @@ print(f'MODELS={MODELS if STAGE == "RUN" else "-"} EXPS={RUN_EXPS}')
 print(f'Python {platform.python_version()} | pandas {pd.__version__} | numpy {np.__version__} | sklearn {sklearn.__version__} '
       f'| xgboost {xgb.__version__} | lightgbm {lgb.__version__} | catboost {cb.__version__} | torch {torch.__version__} '
       f'| CPU {os.cpu_count()}')
-if STAGE == 'RUN' and DEVICE == 'cpu' and set(MODELS) & {'xgb', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens'}:
+if STAGE == 'RUN' and DEVICE == 'cpu' and set(MODELS) & {'xgb', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens', 'resnet', 'ftt', 'tabnet', 'tabpfn'}:
     print('PERINGATAN: shard ini berisi model GPU tetapi GPU tidak aktif. Pilih Accelerator GPU di Kaggle.')
 
 
@@ -509,13 +515,55 @@ class CNN2DNet(torch.nn.Module):
         return self.c(self.f(x))
 
 
+class ResNetNet(torch.nn.Module):
+    """ResNet tabular (Gorishniy dkk., 2021): blok residual BN-Linear-ReLU-Dropout-Linear, lebar h[0], len(h) blok."""
+
+    def __init__(self, d, k, h, p):
+        super().__init__()
+        nn, w = torch.nn, h[0]
+        self.inp = nn.Linear(d, w)
+        self.blocks = nn.ModuleList(nn.Sequential(nn.BatchNorm1d(w), nn.Linear(w, 2 * w), nn.ReLU(), nn.Dropout(p),
+                                                  nn.Linear(2 * w, w), nn.Dropout(p)) for _ in h)
+        self.out = nn.Sequential(nn.BatchNorm1d(w), nn.ReLU(), nn.Linear(w, k))
+
+    def forward(self, x):
+        x = self.inp(x)
+        for b in self.blocks:
+            x = x + b(x)
+        return self.out(x)
+
+
+class FTTNet(torch.nn.Module):
+    """FT-Transformer (Gorishniy dkk., 2021): tiap kolom hasil preprocessing menjadi token (w·x + b), ditambah token
+    [CLS], lalu encoder Transformer pre-norm. Ukuran ringkas (d=64, 3 lapis, 8 head) agar muat di GPU 16 GB."""
+
+    def __init__(self, d, k, h, p, dim=64, layers=3, heads=8):
+        super().__init__()
+        nn = torch.nn
+        self.w = nn.Parameter(torch.randn(d, dim) * dim ** -0.5)
+        self.b = nn.Parameter(torch.zeros(d, dim))
+        self.cls = nn.Parameter(torch.randn(1, 1, dim) * dim ** -0.5)
+        layer = nn.TransformerEncoderLayer(dim, heads, dim_feedforward=2 * dim, dropout=p, batch_first=True,
+                                           norm_first=True)
+        self.enc = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.out = nn.Sequential(nn.LayerNorm(dim), nn.ReLU(), nn.Linear(dim, k))
+
+    def forward(self, x):
+        t = x.unsqueeze(-1) * self.w + self.b
+        t = torch.cat([self.cls.expand(len(x), -1, -1), t], 1)
+        return self.out(self.enc(t)[:, 0])
+
+
 class TorchNet:
     """Pembungkus ala scikit-learn: early stopping pada 10% data latih (acak), Adam, cross-entropy."""
-    ARCH = {'mlp': MLPNet, 'cnn1d': CNN1DNet, 'cnn2d': CNN2DNet}
+    ARCH = {'mlp': MLPNet, 'cnn1d': CNN1DNet, 'cnn2d': CNN2DNet, 'resnet': ResNetNet, 'ftt': FTTNet}
+    chunk = 16384   # baris per potongan saat evaluasi/prediksi
 
     def __init__(self, arch, n_classes, seed, hidden='256-128', lr=1e-3, dropout=0.1, epochs=None, batch=4096):
         self.arch, self.k, self.seed, self.hidden, self.lr, self.dropout = arch, n_classes, seed, hidden, lr, dropout
         self.epochs, self.batch = epochs or CFG['nn_epochs'], batch
+        if arch == 'ftt':   # atensi O(token²) per baris: batch dan potongan lebih kecil agar muat di memori
+            self.batch, self.chunk = min(batch, 1024), 2048
 
     def _h(self):
         h = self.hidden
@@ -546,8 +594,8 @@ class TorchNet:
                 opt.step()
             net.eval()
             with torch.no_grad():
-                vl = sum(lossf(net(Xt[va[b:b + 16384]].to(DEVICE)), yt[va[b:b + 16384]].to(DEVICE)).item() *
-                         len(va[b:b + 16384]) for b in range(0, len(va), 16384)) / len(va)
+                vl = sum(lossf(net(Xt[va[b:b + self.chunk]].to(DEVICE)), yt[va[b:b + self.chunk]].to(DEVICE)).item() *
+                         len(va[b:b + self.chunk]) for b in range(0, len(va), self.chunk)) / len(va)
             self.history.append(vl)
             if vl < best - 1e-4 or state is None:
                 best, bad = vl, 0
@@ -564,11 +612,90 @@ class TorchNet:
         self.net.to(DEVICE)
         out = []
         with torch.no_grad():
-            for b in range(0, len(X), 16384):
-                xb = torch.as_tensor(X[b:b + 16384], dtype=torch.float32).to(DEVICE)
+            for b in range(0, len(X), self.chunk):
+                xb = torch.as_tensor(X[b:b + self.chunk], dtype=torch.float32).to(DEVICE)
                 out.append(torch.softmax(self.net(xb), 1).cpu().numpy())
         self.net.cpu()
         return np.concatenate(out)
+
+    def predict(self, X):
+        return self.predict_proba(X).argmax(1)
+
+
+def need(module, pip_name):
+    """Impor paket opsional; pasang lewat pip bila belum ada (Kaggle/Colab: internet harus aktif)."""
+    import importlib
+    try:
+        return importlib.import_module(module)
+    except ImportError:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', pip_name], check=True)
+        return importlib.import_module(module)
+
+
+def pad_proba(P, seen, k):
+    """Kolom probabilitas untuk kelas yang tidak muncul di data latih diisi 0, agar indeks kolom = indeks kelas."""
+    out = np.zeros((len(P), k), np.float32)
+    out[:, np.asarray(seen, int)] = P
+    return out
+
+
+class TabNetModel:
+    """TabNet (Arik & Pfister, 2021) lewat pytorch-tabnet. Early stopping pada 10% data latih (acak), sama dengan
+    TorchNet. Setelah latih, jaringan dipindah ke CPU agar berkas model bisa dimuat di mesin tanpa GPU."""
+
+    def __init__(self, n_classes, seed, n_d=16, lr=2e-2, epochs=None, batch=4096):
+        self.k, self.seed, self.n_d, self.lr = n_classes, seed, n_d, lr
+        self.epochs, self.batch = epochs or CFG['nn_epochs'], batch
+
+    def fit(self, X, y):
+        tn = need('pytorch_tabnet.tab_model', 'pytorch-tabnet')
+        rng = np.random.default_rng(self.seed)
+        idx = rng.permutation(len(X))
+        nv = max(2, int(len(X) * 0.1))
+        va, tr = idx[:nv], idx[nv:]
+        va = va[np.isin(y[va], y[tr])]   # pytorch-tabnet menolak kelas validasi yang tidak ada di data latih
+        self.clf = tn.TabNetClassifier(n_d=self.n_d, n_a=self.n_d, seed=self.seed, device_name=DEVICE, verbose=0,
+                                       optimizer_params=dict(lr=self.lr))
+        # Early stopping memakai balanced accuracy, bukan logloss: logloss pytorch-tabnet gagal bila set validasi tidak
+        # memuat semua kelas latih (kelas langka seperti ICMP Flood).
+        self.clf.fit(X[tr], y[tr], eval_set=[(X[va], y[va])], eval_metric=['balanced_accuracy'],
+                     max_epochs=self.epochs, patience=2, batch_size=self.batch, virtual_batch_size=256)
+        self.history = list(self.clf.history['val_0_balanced_accuracy'])
+        self._to('cpu')
+        return self
+
+    def _to(self, dev):
+        self.clf.network.to(dev)
+        self.clf.device = torch.device(dev)
+
+    def predict_proba(self, X):
+        self._to(DEVICE)
+        P = self.clf.predict_proba(X)
+        self._to('cpu')
+        return pad_proba(P, self.clf.classes_, self.k)
+
+    def predict(self, X):
+        return self.predict_proba(X).argmax(1)
+
+
+class TabPFNModel:
+    """TabPFN v2 (Hollmann dkk., 2025): model fondasi in-context, bobot tidak dilatih pada data ini. Konteks latih
+    dibatasi CFG['cap']['tabpfn'] baris (subsampel terstratifikasi di fit_predict, dicatat di `train_cap`)."""
+
+    def __init__(self, n_classes, seed):
+        self.k, self.seed = n_classes, seed
+
+    def fit(self, X, y):
+        tp = need('tabpfn', 'tabpfn')
+        from tabpfn.constants import ModelVersion
+        self.clf = tp.TabPFNClassifier.create_default_for_version(
+            ModelVersion.V2, device=DEVICE, random_state=self.seed, ignore_pretraining_limits=True)
+        self.clf.fit(X, y)
+        return self
+
+    def predict_proba(self, X):
+        P = np.concatenate([self.clf.predict_proba(X[b:b + 10_000]) for b in range(0, len(X), 10_000)])
+        return pad_proba(P, self.clf.classes_, self.k)
 
     def predict(self, X):
         return self.predict_proba(X).argmax(1)
@@ -601,6 +728,10 @@ def make_model(name, params, seed, n_classes):
         return KNeighborsClassifier(n_jobs=-1, **params)
     if name in TorchNet.ARCH:
         return TorchNet(name, n_classes, seed, **params)
+    if name == 'tabnet':
+        return TabNetModel(n_classes, seed, **params)
+    if name == 'tabpfn':
+        return TabPFNModel(n_classes, seed)
     if name == 'ens':
         return VotingClassifier([
             ('lr', LogisticRegression(max_iter=300)),
@@ -644,7 +775,7 @@ def fit_predict(name, params, seed, feats, tr, te, y):
     pred, P, score = infer(model, Xte, classes)
     pred_s = time.time() - t
     return dict(pred=pred, P=P, score=score, fit_s=fit_s, pred_s=pred_s, pre=pre, model=model, classes=classes, tr=tr,
-                size=len(pickle.dumps((pre, model if name != 'knn' else None))))
+                size=len(pickle.dumps((pre, model if name not in REFIT else None))))
 
 # %% [markdown]
 # ## 5. Tuning per konfigurasi, metrik, penyimpanan model
@@ -665,6 +796,9 @@ GRIDS = {
     'mlp': list(ParameterGrid({'hidden': ['256-128', '512-256'], 'lr': [1e-3, 3e-3]})),
     'cnn1d': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
     'cnn2d': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
+    'resnet': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
+    'ftt': list(ParameterGrid({'lr': [3e-4, 1e-3]})),
+    'tabnet': list(ParameterGrid({'n_d': [8, 16], 'lr': [2e-2]})),
 }
 MAX_TRIALS = {'xgb': 8, 'lgbm': 8, 'cat': 8}   # random search; dt/rf/lainnya: grid penuh
 if MODE == 'SMOKE':
@@ -706,7 +840,7 @@ def tune_split(tr, y):
 
 def tune(name, data, scen, target, tr, y, feat):
     key = f'{name}|{data}|{scen}|{target}|{feat}'
-    if name in BASE or name == 'ens':
+    if name in BASE or name in ('ens', 'tabpfn'):   # tabpfn: tanpa hyperparameter yang dilatih
         return {}
     if key in TUNED:
         return TUNED[key]
@@ -796,9 +930,9 @@ def fname(key):
 def save_run(key, name, fp, te, feats, keep_proba):
     """Simpan setiap model (joblib, terkompresi) dan prediksinya (npz). KNN: preprocessing + indeks latih."""
     obj = dict(key=key, name=name, feats=feats, classes=fp['classes'], pre=fp['pre'],
-               model=None if name == 'knn' else fp['model'],
+               model=None if name in REFIT else fp['model'],
                knn_params=fp['model'].get_params() if name == 'knn' else None,
-               knn_train_idx=fp['tr'].astype(np.int32) if name == 'knn' else None,
+               knn_train_idx=fp['tr'].astype(np.int32) if name in REFIT else None,   # nama kunci lama, untuk REFIT
                versions=dict(sklearn=sklearn.__version__, xgboost=xgb.__version__, lightgbm=lgb.__version__,
                              catboost=cb.__version__, torch=torch.__version__))
     joblib.dump(obj, os.path.join(MODEL_DIR, fname(key) + '.joblib'), compress=3)
@@ -810,14 +944,17 @@ def save_run(key, name, fp, te, feats, keep_proba):
 
 
 def load_model(path):
-    """Muat model tersimpan; KNN dilatih ulang dari indeks latih (butuh `df` yang sama, MODE yang sama)."""
+    """Muat model tersimpan; model REFIT (KNN, TabPFN) dibangun ulang dari indeks latih (butuh `df` dan MODE sama)."""
     obj = joblib.load(path)
-    if obj['name'] == 'knn':
+    if obj['name'] in REFIT:
         tr = obj['knn_train_idx']
-        y_ = Y9[obj['key'].replace('E12|', '').split('|')[0]]
+        parts = obj['key'].replace('E12|', '').split('|')
+        y_ = Y9[parts[0]]
         y_ = y_ if '|9c' in obj['key'] else (y_ != BEN).astype(np.int16)
         X_ = obj['pre'].transform(df.loc[tr, obj['feats']]).astype(np.float32)
-        obj['model'] = KNeighborsClassifier(**obj['knn_params']).fit(X_, np.searchsorted(obj['classes'], y_[tr]))
+        m_ = KNeighborsClassifier(**obj['knn_params']) if obj['name'] == 'knn' else \
+            make_model(obj['name'], {}, int(parts[3]) if parts[2] in ('P1', 'P3a', 'P3b') else 0, len(obj['classes']))
+        obj['model'] = m_.fit(X_, np.searchsorted(obj['classes'], y_[tr]))
     return obj
 
 # %% [markdown]
@@ -956,7 +1093,7 @@ for exp in RUN_EXPS:
 counts = pd.Series([p['model'] for p in PLAN.values()]).value_counts()
 print(f'{len(PLAN)} run unik di seluruh rencana; per model:', counts.to_dict())
 if STAGE == 'RUN':
-    PLAN = {k: v for k, v in PLAN.items() if v['model'] in MODELS}
+    PLAN = {k: v for k, v in PLAN.items() if v['model'] in MODELS and (not SCENS or v['scen'] in SCENS)}
     if PART_N > 1:
         # Bagi rata: per model, grup konfigurasi (semua rep satu setelan tuning) dibagikan ke bagian dengan beban
         # terkecil, bobot = jumlah rep × baris data. Setiap bagian mendapat porsi yang sama dari setiap model,
@@ -1032,7 +1169,7 @@ def run_one(spec):
     pred = fp['pred']
     rec = dict(spec, params=json.dumps(params), n_train=len(fp['tr']), train_cap=CFG['cap'].get(m), n_test=len(te),
                fit_s=fp['fit_s'], pred_us_per_row=fp['pred_s'] / len(te) * 1e6, model_bytes=fp['size'], shard=TAG,
-               rev=REV, device=DEVICE, epochs_run=len(getattr(fp['model'], 'history', [])) or None)
+               rev=REV, device=DEVICE, gpu=torch.cuda.get_device_name(0) if DEVICE == 'cuda' else None, epochs_run=len(getattr(fp['model'], 'history', [])) or None)
     rec.update(metrics(y9[te], pred, tg, fp['score'], df.flow.values[te], P=fp['P']))
     if s in ('P3a', 'P3b'):
         new = ~np.isin(df.pat.values[te], df.pat.values[tr])
@@ -1139,6 +1276,9 @@ SPACES = {
             'hidden': K(['256-128', '512-256'])},
     'cnn1d': {'lr': L(1e-4, 1e-2, [3e-4, 1e-3, 3e-3]), 'dropout': U(0.0, 0.5, [0.0, 0.2])},
     'cnn2d': {'lr': L(1e-4, 1e-2, [3e-4, 1e-3, 3e-3]), 'dropout': U(0.0, 0.5, [0.0, 0.2])},
+    'resnet': {'lr': L(1e-4, 1e-2, [3e-4, 1e-3, 3e-3]), 'dropout': U(0.0, 0.5, [0.0, 0.2])},
+    'ftt': {'lr': L(3e-5, 3e-3, [1e-4, 3e-4, 1e-3]), 'dropout': U(0.0, 0.3, [0.0, 0.1])},
+    'tabnet': {'n_d': K([8, 16, 32]), 'lr': L(5e-3, 5e-2, [1e-2, 2e-2])},
 }
 
 
