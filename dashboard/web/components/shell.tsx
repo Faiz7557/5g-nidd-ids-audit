@@ -28,9 +28,11 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Menu, X, XCircle } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { BRAND, REPO_URL } from "@/lib/brand";
 import { t, useLang } from "@/lib/i18n";
+import { Pill } from "./pill";
+import { StatusChip } from "./status-chip";
 import { WakeBanner } from "./wake-banner";
 
 /** localStorage key the Kesiapan page (Task 14) writes: JSON {verdict, model, q}. */
@@ -48,9 +50,9 @@ const LINKS = [
 const TABS = [LINKS[0], LINKS[4], LINKS[5]];
 
 const VERDICT = {
-  ready: { Icon: CheckCircle2, en: "Ready", id: "Siap", tone: "pass" },
-  validate: { Icon: AlertTriangle, en: "Validate first", id: "Validasi dulu", tone: "warn" },
-  not_ready: { Icon: XCircle, en: "Not ready", id: "Tidak siap", tone: "fail" },
+  ready: { en: "Ready", id: "Siap" },
+  validate: { en: "Validate first", id: "Validasi dulu" },
+  not_ready: { en: "Not ready", id: "Tidak siap" },
 } as const;
 
 const ROLES = ["manager", "analyst", "operator"] as const;
@@ -130,9 +132,8 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
           </div>
           <div className="gf-right">
             {lv && last && (
-              <Link className={`gf-chip gf-${lv.tone}`} href={`/?${last.q}`} data-n="7" data-testid="last-verdict">
-                <lv.Icon size={14} aria-hidden="true" />
-                {lang === "en" ? lv.en : lv.id} · {last.model.toUpperCase()}
+              <Link className="hidden no-underline lg:inline-flex" href={`/?${last.q}`} data-n="7" data-testid="last-verdict">
+                <StatusChip status={last.verdict} label={`${lang === "en" ? lv.en : lv.id} · ${last.model.toUpperCase()}`} />
               </Link>
             )}
             <div className="gf-lang" role="group" aria-label={t("Language", "Bahasa")} data-n="8">
@@ -145,9 +146,9 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
             <span className="gf-desk" data-n="9">
               <RoleSelect />
             </span>
-            <button type="button" className="gf-pill" data-n="10" onClick={onAsk}>
-              {t("Ask", "Tanya")} <b aria-hidden="true">→</b>
-            </button>
+            <span data-n="10">
+              <Pill onClick={onAsk}>{t("Ask", "Tanya")}</Pill>
+            </span>
             <button type="button" className="gf-menu-btn" data-n="11" aria-expanded={more} onClick={() => setMore(!more)}>
               <Menu size={16} aria-hidden="true" /> {t("Menu", "Menu")}
             </button>
