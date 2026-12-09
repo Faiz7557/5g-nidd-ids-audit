@@ -59,7 +59,7 @@ CREATE TABLE runs (
   feat TEXT NOT NULL CHECK (feat IN ('F0','Seq','Offset','F1','F2','F3','Fsrc','Fdst')),
   scen TEXT NOT NULL CHECK (scen IN ('P1','P2pola','P2flow','P3a','P3b')),
   rep INTEGER NOT NULL,
-  model TEXT NOT NULL CHECK (model IN ('dt','rf','xgb','majority')),
+  model TEXT NOT NULL CHECK (model <> ''),  -- paper v2: dt, rf, xgb, majority. Terbuka untuk model zoo (lgbm, cat, svm, ...); daftar model yang tampil diatur API, bukan skema
   target TEXT NOT NULL CHECK (target IN ('9c','bin')),
   exps TEXT NOT NULL,                 -- JSON array, mis. '["E4","E5","E10"]'
   params TEXT NOT NULL,               -- JSON object

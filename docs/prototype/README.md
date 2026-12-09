@@ -92,6 +92,7 @@ Pembingkaian paper v2 yang wajib diikuti di UI dan copy: penanda posisi menutupi
 | 2026-12-01 (v2) | Ambang gate diberi label `Heuristik` | Paper 5.6: ambang belum dikalibrasi dengan pengguna |
 | 2026-12-01 (v2) | P2-flow disebut "uji per flow", bukan "per sesi"; tidak ada peringkat tetap DT/RF; TTL selalu dua sisi | Review R1 C1, R1 M2/DA M1, DA C2 |
 | 2026-12-01 (v2) | Ilusi 99% = 6 kartu abstrak grafis; Data Trust + protokol 6 langkah dan keterbatasan; Bukti + tabel vonis paper | Menyamakan alur demo dengan paper |
+| 2026-12-09 | `runs.model` tidak lagi dibatasi ke 4 model (05 §2.2) | Model zoo (14 model) akan diimpor di M3 tanpa migrasi. Spec lain untuk zoo ditunda sampai hasilnya lengkap |
 | 2026-12-07 | Library chart: Recharts 3 → **Apache ECharts 6** (impor modular, wrapper sendiri; skill `echarts`). `ConfusionGrid` tetap CSS grid | Jawaban pengguna: semua chart app memakai ECharts. `dashboard/` belum dibuat, jadi tidak ada kode yang diganti |
 
 ## 5. Ringkasan perubahan versi 2
