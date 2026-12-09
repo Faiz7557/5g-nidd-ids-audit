@@ -6,8 +6,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import paths
-from . import audit_seed
+from . import audit_seed, load, paths, rates
 from .results_import import create_schema, import_results
 
 
@@ -33,6 +32,10 @@ def main(argv: list[str] | None = None) -> int:
         "dataset_license": "CC BY 4.0",
     }
     con.executemany("INSERT INTO meta VALUES (?,?)", meta.items())
+    if paths.has_raw():
+        rates.write(con, rates.compute(load.read_official(paths.RAW_CSV)), "computed")
+    else:
+        rates.write(con, rates.FALLBACK, "fallback")
     con.commit()
     con.close()
     os.replace(tmp, a.out)

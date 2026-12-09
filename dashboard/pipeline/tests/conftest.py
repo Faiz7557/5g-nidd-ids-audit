@@ -22,6 +22,29 @@ def mini():
 
 
 @pytest.fixture(scope="session")
+def full():
+    return load.read_official(paths.RAW_CSV)
+
+
+@pytest.fixture(scope="session")
+def db_no_raw(tmp_path_factory):
+    import sqlite3
+
+    from pipeline import build
+
+    out = tmp_path_factory.mktemp("nidd_noraw") / "nidd.db"
+    mp = pytest.MonkeyPatch()
+    mp.setattr(paths, "has_raw", lambda: False)
+    try:
+        assert build.main(["--skip-models", "--out", str(out)]) == 0
+    finally:
+        mp.undo()
+    con = sqlite3.connect(out)
+    yield con
+    con.close()
+
+
+@pytest.fixture(scope="session")
 def db(tmp_path_factory):
     import sqlite3
 
