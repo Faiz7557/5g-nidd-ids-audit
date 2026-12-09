@@ -38,3 +38,6 @@ Thumbs.db
 
 # Output uji lokal notebook model zoo
 out_zoo/
+
+# Unduhan output Kaggle anggota tim (zip berisi model, > 1 GB)
+Result/

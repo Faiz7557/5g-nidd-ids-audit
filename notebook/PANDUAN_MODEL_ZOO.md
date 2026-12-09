@@ -130,6 +130,15 @@ os.environ['PIPELINE_MODELS'] = 'knn'          # contoh: KNN sendirian
 
 Tag shard otomatis menjadi `custom-knn`. File-nya `results_custom-knn.jsonl` dan seterusnya, dan estafetnya pakai tag yang sama. Supaya tidak ada run yang dobel, **keluarkan model itu dari shard asalnya** dengan mengisi `PIPELINE_MODELS` di notebook asal dengan sisa modelnya, misalnya `'majority,random,lr,svm,dt,rf'`. Run yang terlanjur dobel tidak merusak hasil, karena `ANALYZE` membuang duplikat menurut kunci.
 
+### 6.1 Menjalankan ulang `lgbm` (revisi kode 2, 9 Desember 2026)
+
+Di versi awal notebook, `lgbm` multikelas runtuh secara acak, dengan selisih macro-F1 antar-seed sampai 0,6 dan FPR sampai 99,9%. Penyebabnya nilai daun yang meledak (skor mentah sampai 10⁷), karena `min_sum_hessian_in_leaf` bawaan LightGBM (1e-3) terlalu longgar. Sejak revisi 2, `make_model` memakai `min_child_weight=1.0` (sama dengan bawaan XGBoost). Bukti dan angkanya ada di `AUDIT_model_zoo.md` §3.
+
+- Setiap run mencatat kolom `rev`. Run lama tidak punya kolom ini dan dianggap rev 1.
+- `TUNE` dan `ANALYZE` otomatis membuang run `lgbm` dengan rev < 2, termasuk baris explainability-nya. Shard GPU yang masih berjalan dengan kode lama tidak perlu dihentikan.
+- Jalankan ulang ke-145 run `lgbm` di notebook baru dengan sel pengaturan `PIPELINE_MODELS='lgbm'` (tag `custom-lgbm`). Lampirkan `5gnidd-hasil-v2` sebagai input. Accelerator boleh *None*, karena LightGBM di pipeline ini berjalan di CPU dan tidak memakai kuota GPU.
+- `ANALYZE` mengambil file prediksi (`preds/*.npz`) dari folder output yang sama dengan baris hasil yang dipakai, bukan menurut urutan nama dataset.
+
 ## 7. Tahap 3: `ANALYZE`
 
 1. Buka `zoo-analyze`, set `STAGE = 'ANALYZE'`, pakai CPU.

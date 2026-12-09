@@ -106,6 +106,10 @@ assert 1 <= PART_K <= PART_N, f'PIPELINE_PART harus k/n dengan 1 <= k <= n, buka
 TAG = {'RUN': (('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD) + (f'-p{PART_K}of{PART_N}' if PART_N > 1 else ''),
        'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
 SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens'}
+# Revisi kode yang mengubah angka, dicatat di kolom `rev` setiap run. Rev 2: `lgbm` memakai min_child_weight=1, karena
+# bawaannya (1e-3) membuat nilai daun meledak pada multikelas timpang. TUNE/ANALYZE membuang run `lgbm` rev < 2
+# (run lama tanpa kolom `rev` = rev 1).
+REV = 2
 COLORS = dict(zip(sorted(set(FAMILY.values())), plt.get_cmap('tab10').colors))
 T0 = time.time()
 
@@ -584,7 +588,7 @@ def make_model(name, params, seed, n_classes):
     if name == 'xgb':
         return xgb.XGBClassifier(**xgb_kw, **params)
     if name == 'lgbm':
-        return lgb.LGBMClassifier(random_state=seed, n_jobs=-1, verbose=-1, **params)
+        return lgb.LGBMClassifier(random_state=seed, n_jobs=-1, verbose=-1, min_child_weight=1.0, **params)
     if name == 'cat':
         return cb.CatBoostClassifier(random_seed=seed, verbose=0, thread_count=-1, allow_writing_files=False,
                                      task_type='GPU' if DEVICE == 'cuda' else 'CPU',
@@ -863,7 +867,7 @@ def explain(key, name, fp, te, feats, y_te):
     t = time.time()
     pi = permutation_importance(RawModel(fp['pre'], fp['model'], fp['classes']), Xraw, y_te[pick],
                                 scoring=lambda est, X, y: macro_f1(y, est.predict(X)), n_repeats=3, random_state=0)
-    out.append(dict(key=key + '|perm', run=key, model=name, method='perm',
+    out.append(dict(key=key + '|perm', run=key, model=name, method='perm', rev=REV,
                     imp=dict(zip(feats, pi.importances_mean.round(6).tolist())),
                     std=dict(zip(feats, pi.importances_std.round(6).tolist())), sec=time.time() - t))
     if name in TREE:
@@ -881,7 +885,7 @@ def explain(key, name, fp, te, feats, y_te):
             per = pd.DataFrame(np.abs(a).mean(1), columns=names).T.groupby(level=0).sum().T  # kelas × fitur asli
             lab = [CLASSES[c] for c in fp['classes']] if key.endswith('9c') and len(per) == len(fp['classes']) else \
                 [f'c{i}' for i in range(len(per))]
-            out.append(dict(key=key + '|shap', run=key, model=name, method='shap',
+            out.append(dict(key=key + '|shap', run=key, model=name, method='shap', rev=REV,
                             imp=per.sum(0).round(6).to_dict(),
                             per_class={l: per.iloc[i].round(6).to_dict() for i, l in enumerate(lab)},
                             sec=time.time() - t))
@@ -1028,7 +1032,7 @@ def run_one(spec):
     pred = fp['pred']
     rec = dict(spec, params=json.dumps(params), n_train=len(fp['tr']), train_cap=CFG['cap'].get(m), n_test=len(te),
                fit_s=fp['fit_s'], pred_us_per_row=fp['pred_s'] / len(te) * 1e6, model_bytes=fp['size'], shard=TAG,
-               device=DEVICE, epochs_run=len(getattr(fp['model'], 'history', [])) or None)
+               rev=REV, device=DEVICE, epochs_run=len(getattr(fp['model'], 'history', [])) or None)
     rec.update(metrics(y9[te], pred, tg, fp['score'], df.flow.values[te], P=fp['P']))
     if s in ('P3a', 'P3b'):
         new = ~np.isin(df.pat.values[te], df.pat.values[tr])
@@ -1180,10 +1184,15 @@ def optuna_dists(space):
 def load_all(pattern, exclude=()):
     files = prev_files(pattern) + sorted(glob.glob(os.path.join(OUT, pattern)))
     files = [f for f in files if not any(x in os.path.basename(f) for x in exclude)]
-    frames = [pd.read_json(f, lines=True) for f in files if os.path.getsize(f)]
+    frames = [pd.read_json(f, lines=True).assign(_src=os.path.dirname(f)) for f in files if os.path.getsize(f)]
     if not frames:
         return pd.DataFrame()
     R_ = pd.concat(frames, ignore_index=True)
+    rev = R_['rev'].fillna(1) if 'rev' in R_ else 1
+    stale = (R_.model == 'lgbm') & (rev < REV) if 'model' in R_ else pd.Series(False, index=R_.index)
+    if stale.any():
+        print(f'  {pattern}: {int(stale.sum())} baris lgbm revisi lama dibuang (rev < {REV})')
+        R_ = R_[~stale]
     for k_ in ('key', 'trial_id'):
         if k_ in R_:
             return R_.drop_duplicates(k_, keep='last').reset_index(drop=True)
@@ -1238,7 +1247,7 @@ if STAGE == 'TUNE':
                 def record(i, p):
                     t_ = time.time()
                     s_ = macro_f1(y9[sub[b]], fit_predict(m, p, 0, FEATS['F2'], sub[a], sub[b], y9)['pred'])
-                    append(TR_PATH, dict(trial_id=pre_id + str(i), model=m, scen=scen, method=method, i=i,
+                    append(TR_PATH, dict(trial_id=pre_id + str(i), model=m, scen=scen, method=method, i=i, rev=REV,
                                          params=json.dumps({k: clean(v) for k, v in p.items()}), val=s_,
                                          sec=time.time() - t_))
                     return s_
@@ -1279,7 +1288,7 @@ if STAGE == 'TUNE':
                         continue
                     fp = fit_predict(m, best, rep, FEATS['F2'], tr, te, y9)
                     rec = dict(key=key, exps=['E12'], data='B', feat='F2', scen=scen, rep=rep, model=m, target='9c',
-                               family=FAMILY[m], method=method, params=json.dumps(best), best_val=best_val,
+                               family=FAMILY[m], method=method, rev=REV, params=json.dumps(best), best_val=best_val,
                                n_trials=len(trials), fit_s=fp['fit_s'], n_train=len(fp['tr']),
                                pred_us_per_row=fp['pred_s'] / len(te) * 1e6)
                     rec.update(metrics(y9[te], fp['pred'], '9c', None, df.flow.values[te], P=fp['P']))
@@ -1301,7 +1310,9 @@ if STAGE == 'ANALYZE':
         raise RuntimeError('Tidak ada results_<shard>.jsonl. Lampirkan output shard sebagai input.')
     R.to_json(os.path.join(OUT, 'results_all.jsonl'), orient='records', lines=True)
     R['family'] = R.model.map(FAMILY)
-    PRED_FILES = {os.path.basename(f)[:-4]: f for f in prev_files('*.npz') + glob.glob(os.path.join(PRED_DIR, '*.npz'))}
+    # prediksi diambil dari folder output yang sama dengan baris hasil yang dipakai (bukan menurut urutan path)
+    PRED_FILES = {fname(k): os.path.join(s, 'preds', fname(k) + '.npz') for k, s in zip(R.key, R._src)}
+    PRED_FILES = {k: f for k, f in PRED_FILES.items() if os.path.exists(f)}
     EXPL = load_all('explain_*.jsonl')
     TRIALS = load_all('trials_tune.jsonl')
     RT = load_all('results_tune.jsonl')
@@ -1515,7 +1526,8 @@ if STAGE == 'ANALYZE':
     rk_all = cd_diagram(tab_all, 'Semua konfigurasi', 'an_04_cd_semua.png')
     rk_x = cd_diagram(tab_all[tab_all.index.get_level_values('scen').isin(['P3a', 'P3b'])],
                       'Hanya lintas BS (P3a, P3b)', 'an_05_cd_lintas_bs.png')
-    pd.DataFrame({'rank_semua': rk_all, 'rank_lintas_bs': rk_x}).to_csv(os.path.join(OUT, 'rank_friedman.csv'))
+    pd.DataFrame({k_: v_ for k_, v_ in {'rank_semua': rk_all, 'rank_lintas_bs': rk_x}.items() if v_ is not None}
+                 ).to_csv(os.path.join(OUT, 'rank_friedman.csv'))   # cd_diagram = None bila model/konfigurasi < 3
 
 # %% [markdown]
 # ### 10.6 Kalibrasi probabilitas (biner, BS2→BS1)
