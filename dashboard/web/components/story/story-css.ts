@@ -30,7 +30,7 @@ const PAPER =
 
 /** Black scenes: text #fff on #000 = 21:1, grey words #8a8a8a on #000 = 5.9:1 (04 §1: at least 4.5:1). */
 export const STORY_CSS =
-  ".ns-root{--ns-top:65px;--ns-h:calc(100svh - var(--ns-top));position:relative;width:100%;color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased;overflow-x:clip}" +
+  ".ns-root{--ns-top:65px;--ns-h:calc(100svh - var(--ns-top));position:relative;width:var(--bleed-w,100%);margin-left:var(--bleed-ml,0);color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased;overflow-x:clip}" +
   ".ns-root *,.ns-root *::before,.ns-root *::after{box-sizing:border-box}" +
   ".ns-root :where(h1,h2,p,figure,blockquote){margin:0;padding:0;font:inherit}" +
   ".ns-root :where(a){color:inherit;text-decoration:none}" +
@@ -116,7 +116,7 @@ export const STORY_CSS =
   ".ns-stkpos{position:absolute;width:0;height:0}" +
   ".ns-stk{position:absolute;left:0;top:0;display:inline-block;padding:.32em .7em;border-radius:.3em;font-size:.4em;line-height:1;font-weight:600;letter-spacing:0;color:#141414;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.25);transform:translateY(-50%) rotate(var(--r)) scale(0);opacity:0;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .2s}" +
   ".ns-stk.ns-on{transform:translateY(-50%) rotate(var(--r)) scale(1);opacity:1}" +
-  ".ns-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:#fff;color:#000 !important;font-size:12.5px;font-weight:600;white-space:nowrap}" +
+  ".ns-pill{letter-spacing:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;background:#fff;color:#000 !important;font-size:12.5px;font-weight:600;white-space:nowrap}" +
   ".ns-pill b{font-weight:600;transition:transform .25s}" +
   ".ns-ttlcta{position:absolute;z-index:5;right:var(--gut,24px);bottom:var(--gut,24px);opacity:0;transition:opacity .5s ease}" +
   ".ns-stageB.ns-in .ns-ttlcta{opacity:1}" +

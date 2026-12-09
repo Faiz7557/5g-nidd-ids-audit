@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 
 /** Card tone follows the paper's abstract graphic (04 §5): 0 neutral, 1 leak, 2 fail, 3-5 chart palette. */
@@ -16,6 +17,7 @@ export function LadderStep({
   open,
   tone,
   onToggle,
+  valueHref,
 }: {
   index: number;
   title: string;
@@ -26,25 +28,39 @@ export function LadderStep({
   open: boolean;
   tone: 0 | 1 | 2 | 3 | 4 | 5;
   onToggle?: () => void;
+  /** Optional: makes the big value a link (evidence). A link cannot sit inside the toggle button, so the header is split. */
+  valueHref?: string | null;
 }) {
+  const valueCls = "num text-[28px] font-semibold text-ink md:text-[32px]";
   return (
     <article
       data-testid={`ladder-${index}`}
       className="rounded-card border border-line border-l-4 bg-panel shadow-(--shadow-card)"
       style={{ borderLeftColor: EDGE[tone] }}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-4 p-4 text-left"
-      >
-        <span className="num text-[12.5px] font-semibold text-ink-3">{index + 1}</span>
-        <span className="flex-1 text-base font-semibold tracking-[-0.01em] text-ink">{title}</span>
-        <span className="num text-[28px] font-semibold text-ink md:text-[32px]">{value}</span>
-        <span className="num hidden text-sm text-ink-2 sm:inline">{delta}</span>
-        <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      {valueHref ? (
+        <div className="flex min-h-11 items-center gap-4 p-4">
+          <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 flex-1 cursor-pointer items-center gap-4 text-left">
+            <span className="num text-[12.5px] font-semibold text-ink-3">{index + 1}</span>
+            <span className="flex-1 text-base font-semibold tracking-[-0.01em] text-ink">{title}</span>
+          </button>
+          <Link href={valueHref} data-testid={`ladder-value-${index}`} className={`${valueCls} underline decoration-line-2 underline-offset-4`}>
+            {value}
+          </Link>
+          <span className="num hidden text-sm text-ink-2 sm:inline">{delta}</span>
+          <button type="button" tabIndex={-1} aria-hidden="true" onClick={onToggle} className="cursor-pointer">
+            <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+      ) : (
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full cursor-pointer items-center gap-4 p-4 text-left">
+          <span className="num text-[12.5px] font-semibold text-ink-3">{index + 1}</span>
+          <span className="flex-1 text-base font-semibold tracking-[-0.01em] text-ink">{title}</span>
+          <span className={valueCls}>{value}</span>
+          <span className="num hidden text-sm text-ink-2 sm:inline">{delta}</span>
+          <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      )}
       {open && (
         <div className="border-t border-line p-4">
           <p className="num m-0 mb-2 text-sm text-ink-2 sm:hidden">{delta}</p>
