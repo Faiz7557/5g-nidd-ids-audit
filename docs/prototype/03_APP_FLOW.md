@@ -35,33 +35,27 @@ Footer di semua halaman: "Data: 5G-NIDD (Samarakoon dkk., 2022), CC BY 4.0 · Ha
 
 ## 2. Navigasi
 
+Gaya nav mengikuti template Glyph Fan (`.gf-nav`, 04 §1): bar atas 64 px, tanpa sidebar.
+
 ```
-DESKTOP ≥ 1024 px (sidebar kiri 240 px, bisa diciutkan ke 64 px)
- ┌──────────────────┬─────────────────────────────────────────────────────────────────┐
- │ ◆ NIDD Gate      │ Header: breadcrumb · [Cari… Ctrl K] · [ID|EN] · [Peran ▾] · [✦ Tanya] │
- │ ──────────────── ├─────────────────────────────────────────────────────────────────┤
- │ Putuskan         │                                                                 │
- │  ● Kesiapan  (/) │                     isi halaman                                 │
- │  ○ Ilusi 99%     │                                                                 │
- │ Periksa          │                                                                 │
- │  ○ Replay NOC    │                                                                 │
- │  ○ Bukti (243)   │                                                                 │
- │  ○ Data Trust    │                                                     ┌────────┐  │
- │ Coba             │                                                     │ panel  │  │
- │  ○ Cek data Anda │                                                     │ AI     │  │
- │ ──────────────── │                                                     │ (geser)│  │
- │ ? Tur halaman    │                                                     └────────┘  │
- │ Vonis terakhir:  │                                                                 │
- │ [Tidak siap] XGB │                                                                 │
- └──────────────────┴─────────────────────────────────────────────────────────────────┘
+DESKTOP ≥ 1024 px
+ ┌──────────────────────────────────────────────────────────────────────────────────────┐
+ │ ◆ NIDD Gate   Kesiapan  Ilusi 99%  Data Trust  Bukti  Replay  Cek data               │
+ │                                [Tidak siap · XGB] [Cari Ctrl K] [ID|EN] [Peran ▾] [Tanya →] │
+ ├──────────────────────────────────────────────────────────────────────────────────────┤
+ │  Judul pertanyaan besar (WordReveal)                                       ┌────────┐ │
+ │  isi halaman, lebar maks. 1200 px, gutter clamp(16px, 2.8vw, 40px)         │ panel  │ │
+ │                                                                            │ AI     │ │
+ │                                                                            └────────┘ │
+ └──────────────────────────────────────────────────────────────────────────────────────┘
 
-TABLET 768–1023 px: sidebar mini (ikon + tooltip), header sama.
+TABLET 768–1023 px: logo · tombol "Menu" (panel `--rail` berisi tautan + Tur) · ID|EN · [Tanya →]
 
-HP < 768 px: header ringkas (logo · ID|EN · ✦) + bottom nav 4 tab, tinggi 64 px
+HP < 768 px: bar ringkas (logo · ID|EN · Tanya) + bottom nav 4 tab, tinggi 64 px
  [Kesiapan] [Replay] [Cek] [Lainnya ▸ Ilusi 99%, Bukti, Data Trust, Peran, Tur]
 ```
 
-Grup sidebar mengikuti alur kerja: **Putuskan** (jawaban), **Periksa** (bukti), **Coba** (data sendiri). "Vonis terakhir" di kaki sidebar mengingat konfigurasi terakhir di halaman Kesiapan (localStorage) dan membukanya kembali saat diklik.
+Urutan tautan mengikuti alur kerja: putuskan (Kesiapan, Ilusi 99%), periksa (Data Trust, Bukti, Replay), coba (Cek data). Tautan halaman aktif tebal 600 dengan warna `--ink`, lainnya `--ink-3` (template `.gf-cur`). Chip "Vonis terakhir" di nav mengingat konfigurasi terakhir di halaman Kesiapan (localStorage) dan membukanya kembali saat diklik. Tombol *pill* tinta "Tanya →" membuka panel AI. Di `/illusion`, nav yang sama melayang di atas adegan pertama.
 
 ### 2.1 State di URL
 
@@ -100,6 +94,19 @@ Rujukan visual: `paper/script/figures/fig_niddgate_ui.png`. Untuk konfigurasi ba
 | I-C | Grafik pendamping per kartu | 0: tidak ada. 1: bar akurasi Seq/Offset/F0. 2: bar akurasi vs garis batas atas. 3: dot plot P1 vs P2-pola vs P2-flow, dengan dan tanpa ICMP. 4: slope chart DT/RF/XGB lab → BS baru dengan titik per *seed* (RF tanpa titik lab). 5: dua bar berdampingan: SYN Flood tertangkap dan alarm palsu/jam, dengan vs tanpa TTL |
 | I-D | **Vonis** | Tiga angka: jumlah Siap / Validasi dulu / Tidak siap dari `/readiness/all` (anggaran 10). Kalimat: "Tidak ada konfigurasi yang Siap tanpa validasi lokal." |
 | I-E | "Lalu apa?" | Tiga rekomendasi paper: pisahkan sesi saat uji; uji lintas BS dalam dua arah; laporkan recall per serangan dan alarm palsu per jam. Tombol "Periksa konfigurasi Anda" → `/` |
+
+**Bentuk (v3): cerita *scroll* template Glyph Fan** (04 §1, komponen `IllusionStory`). Enam adegan template dipetakan ke I-A s/d I-E:
+
+| Adegan template | Isi NIDD Gate |
+|---|---|
+| 1. Ikon piksel berubah jadi huruf, tumpukan kartu naik | Judul "Akurasi 99%" tersusun dari ikon piksel jaringan (paket, server, gembok, antena). Tumpukan 8 kartu = 8 temuan audit. Kartu 0 **Dilaporkan** (tag `Rujukan`) |
+| 2. Kartu berhamburan, judul kedua dua warna dengan chip perangkat | Kartu 1 **Bocoran posisi** dan 2 **Label salah**: "Skor 99% bertumpu pada [chip BS] penanda posisi / yang menutupi label salah" + angka 98,12% dan 76,85% |
+| 3. Kartu membentuk kipas yang berputar | Kartu 3 **Label bersih**: kipas 9 kartu kelas, skor lab 0,9964 |
+| 4. Chip membesar jadi langit, kamera menyelam ke layar | Kartu 4 **Pindah BS**: chip = base station; menyelam ke BS1, 0,9964 → 0,9023, SYN Flood per flow 3,37% |
+| 5. Kalimat panjang di latar hitam dengan stiker | Kartu 5 **Jalan pintas TTL**: kalimat dua sisi, stiker angka 40,09% → 99,96% dan alarm ≈ 0,5 → 9,4 per jam, catatan "khas XGBoost" |
+| 6. Catatan tempel terbang dan menumpuk | I-D **Vonis** (0 Siap / 8 Validasi dulu / 8 Tidak siap) lalu I-E tiga rekomendasi + tombol "Periksa konfigurasi Anda" |
+
+Setiap adegan punya anchor yang sama (`#reported` … `#ttl`) dan tombol "lihat bukti". Mode kartu (`LadderStep`, tombol Lanjut/Kembali, panah keyboard) tetap ada: otomatis saat *reduced motion*, lewat `?mode=cards`, atau tombol "Mode kartu" di nav. Mode presentasi demo memakai mode kartu atau *scroll*, pilihan presenter.
 
 Semua angka di I-B datang dari endpoint `/illusion` (05 §4.3). Angka kartu 1–5 bisa diklik → `/evidence/<key>`; kartu 0 menautkan rujukan Samarakoon dkk. (2022a). Anchor `#reported`, `#leak`, `#labels`, `#clean`, `#site`, `#ttl`.
 
@@ -168,7 +175,7 @@ Section berurutan: Ringkasan · Penggunaan yang dimaksud (evaluasi sebelum pasan
 
 ## 5. Tur (FR-13)
 
-Tur otomatis sekali per perangkat di halaman pertama yang dibuka (`localStorage nidd-tour-seen`), bisa diulang dari sidebar. Target ditandai `data-tour="<id>"`.
+Tur otomatis sekali per perangkat di halaman pertama yang dibuka (`localStorage nidd-tour-seen`), bisa diulang dari menu nav ("Tur halaman"). Target ditandai `data-tour="<id>"`.
 
 | Halaman | Langkah |
 |---|---|

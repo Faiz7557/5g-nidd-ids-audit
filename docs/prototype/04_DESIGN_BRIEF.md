@@ -14,11 +14,19 @@
 
 ## 1. Arah visual
 
-**"Ruang kendali yang jujur."** Tampilan berupa NOC yang tenang dan terang. Status penting terlihat dari jauh, tetapi angka tidak pernah berteriak tanpa konteks. Rujukan: kerapian dashboard caliber-final (kertas hangat, tinta untuk kontrol, kartu angka besar) dan gaya grafik paper (palet tervalidasi skill dataviz).
+**"Ruang kendali yang jujur."** Tampilan berupa NOC yang tenang dan terang. Status penting terlihat dari jauh, tetapi angka tidak pernah berteriak tanpa konteks. Rujukan: kerapian dashboard caliber-final (tinta untuk kontrol, kartu angka besar) dan gaya grafik paper (palet tervalidasi skill dataviz).
+
+**Template visual seluruh app (v3, 9 Des 2026): Glyph Fan Motion** (MIT, Kedhareswer Naidu). Salinan referensi di [`template/glyph-fan/`](template/glyph-fan/); pemberitahuan lisensi MIT wajib ikut di setiap file yang memakai kodenya. Yang diambil untuk **semua halaman**:
+- netral putih/hitam oklch template (§3.1), bukan kertas hangat;
+- nav atas 64 px dengan logo kiri, tautan muncul satu per satu, dan tombol *pill* tinta di kanan (03 §2);
+- judul besar rapat: Inter 500, `letter-spacing` −0,03 s/d −0,035em (§3.3);
+- gerak masuk halaman: tautan nav dan kata judul muncul berurutan (§8).
+
+Yang hanya dipakai di **`/illusion`**: cerita *scroll* enam adegan (kartu berhamburan, kipas, langit dan menyelam, kalimat di latar hitam, catatan tempel), dipetakan ke enam kartu paper (03 §3.2). Gambar template (dibuat dengan ChatGPT, di-host pembuatnya) **tidak dipakai**; diganti aset sendiri di `web/public/story/`.
 
 | Ambil dari caliber-final | Kenapa |
 |---|---|
-| Neutral kertas hangat, kontrol berwarna tinta, satu warna aksen | Kontras tinggi, tenang, warna status tetap bermakna |
+| Netral putih (template), kontrol berwarna tinta, satu warna aksen | Kontras tinggi, tenang, warna status tetap bermakna |
 | Judul halaman = pertanyaan, kalimat jawaban dulu, angka kedua, model terakhir | Lolos "tes 5 detik" |
 | Status selalu warna + ikon + kata | Buta warna, layar di bawah matahari, cetak hitam-putih |
 | Maksimal 4 KPI per halaman, satu angka besar per kartu + satu baris arti | Melawan kesan "terlalu padat" (feedback juri caliber prelim) |
@@ -28,7 +36,7 @@
 | Buang | Kenapa |
 |---|---|
 | 3D / WebGL (peta pabrik caliber) | Tidak ada koordinat fisik BS yang nyata; mahal di HP |
-| Mode gelap | Light only. Satu tema, kontras teruji, waktu dipakai untuk isi |
+| Mode gelap untuk halaman kerja | Light only. Satu tema, kontras teruji, waktu dipakai untuk isi. Pengecualian: adegan 5–6 cerita `/illusion` berlatar hitam (warna sendiri, kontras teks putih ≥ 4,5:1) |
 | Gauge melingkar | Bar horizontal dengan pecahan tertulis lebih cepat dibaca |
 | Banyak angka kecil per kartu | Satu angka besar per kartu |
 
@@ -60,16 +68,16 @@ Didefinisikan sekali di `web/app/globals.css` sebagai CSS variable, lalu dipetak
 
 | Token | Nilai | Pakai |
 |---|---|---|
-| `--ground` | `#f5f4f1` | Latar aplikasi |
-| `--panel` | `#ffffff` | Kartu |
-| `--panel-2` | `#faf9f7` | Kartu sekunder, input |
-| `--rail` | `#e9e5de` | Sidebar |
-| `--line` | `rgb(30 26 20 / 0.08)` | Garis tipis |
-| `--line-2` | `rgb(30 26 20 / 0.15)` | Garis input, pemisah tegas |
-| `--ink` | `#16171a` | Teks utama, kontrol |
-| `--ink-2` | `#47474a` | Teks sekunder |
-| `--ink-3` | `#6f6f73` | Label, keterangan (≥ 4,5:1 di `--panel`) |
-| `--ink-4` | `#a3a3a7` | Dekoratif saja, **tidak** untuk teks |
+| `--ground` | `oklch(1 0 0)` (#ffffff) | Latar aplikasi (template `--color-background`) |
+| `--panel` | `oklch(1 0 0)` | Kartu, dibedakan dari latar oleh garis `--line`, bukan warna |
+| `--panel-2` | `oklch(0.985 0 0)` | Kartu sekunder, input |
+| `--rail` | `oklch(0.97 0 0)` | Menu HP dan dropdown nav (tidak ada sidebar lagi) |
+| `--line` | `oklch(0.922 0 0)` | Garis tipis (template `--color-border`) |
+| `--line-2` | `oklch(0.87 0 0)` | Garis input, pemisah tegas |
+| `--ink` | `oklch(0.145 0 0)` | Teks utama, kontrol, tombol *pill* (template `--color-foreground`) |
+| `--ink-2` | `oklch(0.371 0 0)` | Teks sekunder |
+| `--ink-3` | `oklch(0.556 0 0)` | Label, keterangan (template `--color-muted-foreground`, ≈ 4,7:1 di putih) |
+| `--ink-4` | `oklch(0.708 0 0)` | Dekoratif saja, **tidak** untuk teks |
 | `--signal` | `#0b7285` | Aksen merek (logo, indikator halaman aktif, fokus ring) |
 | `--signal-soft` | `#e3f4f6` | Latar aksen |
 | `--pass` / `-soft` / `-ink` | `#2a9a5a` / `#e4f4ea` / `#177340` | Siap / Lolos |
@@ -96,12 +104,12 @@ Sama dengan figur paper (`paper/script/style.py`), urutan tetap, tidak diputar:
 
 | Peran | Font | Ukuran / tebal | Catatan |
 |---|---|---|---|
-| UI dan teks | **IBM Plex Sans** (`next/font/google`, subset latin) | 14 px dasar, line-height 1,5 | Wajah industrial, mudah dibaca |
+| UI dan teks | **Inter** (`next/font/google`, subset latin), font template | 14 px dasar, line-height 1,5 | |
 | Angka, kunci run, IP termasking, nama fitur | **IBM Plex Mono** | | `font-variant-numeric: tabular-nums` |
-| Judul halaman (pertanyaan) | Plex Sans 600 | 26 px desktop / 22 px HP | |
-| Headline jawaban | Plex Sans 500 | 20 px / 18 px, `--ink` | Maks. 2 baris di desktop |
+| Judul halaman (pertanyaan) | Inter 500, `letter-spacing: -0.035em`, line-height 1,08 | `clamp(28px, 4.2vw, 64px)` | Gaya `.gf-h2` template. Kata muncul berurutan (§8) |
+| Headline jawaban | Inter 500, `letter-spacing: -0.02em` | 20 px / 18 px, `--ink` | Maks. 2 baris di desktop |
 | Angka KPI | Plex Mono 600 | 32 px / 28 px | ≥ 28 px di HP |
-| Label KPI, keterangan | Plex Sans 500 | 12,5 px, `--ink-3` | |
+| Label KPI, keterangan | Inter 500 | 12,5 px, `--ink-3` | |
 
 Format angka:
 - ID: koma desimal dan titik ribuan (`0,9023`, `281.529`). EN: kebalikannya (`0.9023`, `281,529`).
@@ -111,7 +119,8 @@ Format angka:
 ### 3.4 Ruang, bentuk, bayangan
 
 - Skala spasi 4 px: 4, 8, 12, 16, 24, 32, 48.
-- Radius: kartu 14 px, kontrol 10 px, chip 8 px.
+- Radius: kartu 14 px, kontrol dan tombol *pill* 8 px (template `.gf-pill`), chip 8 px.
+- Gutter halaman `clamp(16px, 2.8vw, 40px)` (template `--gut`).
 - Bayangan kartu `0 1px 2px rgb(30 26 20 / .06)`; panel melayang/drawer `0 12px 32px rgb(30 26 20 / .12)`.
 - Lebar konten maksimal 1200 px. Grid KPI: 4 kolom desktop, 2 kolom tablet, 1 kolom HP.
 
@@ -141,6 +150,9 @@ Format angka:
 | `Tour` | `steps` | Popover dengan panah ke `data-tour`, tombol Lanjut/Kembali/Lewati, fokus terkunci di popover |
 | `WakeBanner` | | State "membangunkan server" (03 §4) |
 | `Skeleton` | `shape` | Mengikuti bentuk section |
+| `Pill` | `href?`, `onClick?`, `variant: ink \| ghost` | Tombol/tautan utama gaya `.gf-pill` template: tinggi 32 px (44 px di HP), radius 8, latar `--ink`, teks putih 12,5 px 600, panah `→` yang bergeser 2 px saat hover |
+| `WordReveal` | `as: h1 \| h2`, `text` | Judul halaman: kata muncul berurutan (§8). Teks penuh tetap di DOM untuk pembaca layar (`aria-label`), animasi di span `aria-hidden` |
+| `IllusionStory` | `data` (respons `GET /illusion` + ringkasan vonis) | Port komponen template ke `components/story/illusion-story.tsx` (`"use client"`). Semua teks dan angka dari props, tidak ada angka diketik. Aset dari `/story/`. Fallback mode kartu (`LadderStep`) saat `prefers-reduced-motion`, `?mode=cards`, atau tombol "Mode kartu" |
 
 Ikon hanya dari lucide-react. Tidak ada emoji di UI.
 
@@ -183,7 +195,9 @@ Contoh (angka dari konfigurasi bawaan; di UI angka tetap datang dari API):
 
 - Transisi vonis berubah: fade + geser 4 px, 180 ms. Angka KPI: hitung naik/turun 300 ms.
 - Replay: item feed baru masuk dari atas, 150 ms; tidak ada kedip warna.
-- `prefers-reduced-motion: reduce` mematikan semua gerak kecuali perubahan nilai.
+- Masuk halaman (semua halaman, sekali per muat): tautan nav muncul satu per satu (fade + geser 6 px, jeda 60 ms, total ≤ 600 ms), lalu kata judul `WordReveal` (jeda 40 ms, total ≤ 500 ms). Isi data tidak menunggu animasi.
+- Gerak yang mengikuti *scroll* (input di-*ease* seperti template) **hanya** di cerita `/illusion`. Halaman kerja tidak punya adegan *sticky*.
+- `prefers-reduced-motion: reduce` mematikan semua gerak kecuali perubahan nilai; `/illusion` langsung tampil mode kartu.
 
 ## 9. Aksesibilitas dan responsif
 
@@ -209,3 +223,5 @@ Contoh (angka dari konfigurasi bawaan; di UI angka tetap datang dari API):
 - [ ] **Tes 5 detik** lulus di halaman Kesiapan.
 - [ ] 375 px: tanpa scroll horizontal, tombol ≥ 44 px, angka KPI ≥ 28 px.
 - [ ] Lighthouse mobile Accessibility ≥ 90.
+- [ ] Tidak ada URL aset `kedhar-components.pages.dev`; pemberitahuan MIT ada di file hasil port template.
+- [ ] `/illusion` bisa diselesaikan dengan keyboard saja (mode kartu) dan dengan *reduced motion*.

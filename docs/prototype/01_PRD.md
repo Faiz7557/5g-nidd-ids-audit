@@ -94,7 +94,7 @@ P0 = wajib ada untuk demo UAS. P1 = wajib untuk portfolio/lomba. P2 = jika waktu
 | **FR-10** | Model card (`/models/[id]`) | P1 | Per model live: data latih, fitur, parameter, metrik antar-BS, kelemahan yang diketahui (§2 lapis 4–5, TTL/port bisa diatur penyerang, tuning sekali pada *seed* 0/*fold* 0, suara per flow baru ada setelah flow selesai), penggunaan yang dimaksud (membaca trafik setelah terowongan GTP-U dilepas, di sisi server MEC). Format Model Cards (Mitchell dkk.) |
 | **FR-11** | Asisten AI (OpenAI) | P1 | Panel samping "Tanya NIDD Gate": menjelaskan halaman yang sedang dibuka dan menjawab pertanyaan **hanya** dari fakta yang disusun server. Setiap jawaban berlabel sumber (`AI` / `Template`). Tanpa API key, panel tetap bekerja dengan jawaban templat |
 | **FR-12** | Bilingual ID/EN | P1 | Semua teks UI punya dua bahasa; toggle di header; pilihan tersimpan di cookie; format angka mengikuti bahasa (ID: koma desimal) |
-| **FR-13** | Guided tour | P1 | Tur per halaman (2–6 langkah) yang bisa diulang dari sidebar; tur pertama otomatis sekali per perangkat |
+| **FR-13** | Guided tour | P1 | Tur per halaman (2–6 langkah) yang bisa diulang dari menu nav; tur pertama otomatis sekali per perangkat |
 | **FR-14** | PWA | P2 | Installable (manifest + ikon + service worker). Offline: halaman Kesiapan terakhir tetap terbaca dari cache, dengan label "offline" |
 | **FR-15** | Pencarian global (Ctrl K) | P2 | Mencari halaman, temuan audit, kelas serangan, dan kunci run |
 | **FR-16** | Unduh laporan | P2 | Laporan Kesiapan dan hasil Cek data bisa diunduh sebagai JSON dan dicetak rapi (CSS print) |

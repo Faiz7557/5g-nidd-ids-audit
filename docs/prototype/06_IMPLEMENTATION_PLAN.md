@@ -887,7 +887,7 @@ def test_log_has_no_question_text(client, no_key):
 - Produces: `api<T>(path: string, init?: RequestInit): Promise<T>`. Base `NEXT_PUBLIC_API_URL` (client) / `API_URL` (server); header `X-Role` dari cookie `role`; melempar `ApiError {status, code, message}`
 - Produces: hook `useWake()` → `"ok" | "waking" | "down"`. Polling `/health` tiap 5 s, maks. 24×
 - Produces: `cfg.parse(search: URLSearchParams): Cfg & { budget: number }` (nilai tidak valid → default 03 §2.1), `cfg.toQuery(c): string`, `cfg.key(c): string` (cross_key)
-- Produces: `<Shell>`: sidebar 03 §2, header (toggle bahasa, pemilih peran, tombol Tanya sebagai slot), bottom nav HP, footer atribusi
+- Produces: `<Shell>`: nav atas gaya template 03 §2 (logo, tautan, chip vonis terakhir, toggle bahasa, pemilih peran, *pill* Tanya sebagai slot), menu tablet, bottom nav HP, footer atribusi
 
 - [ ] **Step 1: Tulis tes unit gagal**:
 
@@ -911,7 +911,8 @@ test("cfg defaults on garbage", () => {
 - [ ] **Step 3: Jalankan** `npx vitest run` dan `npx playwright test e2e/wake.spec.ts`. Expected: FAIL.
 - [ ] **Step 4: Implementasikan.**
   - Baca dulu `node_modules/next/dist/docs/` (routing, cookies, fonts).
-  - Token 04 §3 di `globals.css` + `@theme inline`; font Plex via `next/font/google`.
+  - Token 04 §3 (netral oklch template) di `globals.css` + `@theme inline`; font Inter + IBM Plex Mono via `next/font/google`.
+  - Gaya nav dan *pill* diambil dari `docs/prototype/template/glyph-fan/` (`.gf-nav`, `.gf-logo`, `.gf-links`, `.gf-pill`); salin pemberitahuan MIT ke kepala `components/shell.tsx`. Gerak masuk nav sesuai 04 §8.
   - `playwright.config.ts`: `webServer` menjalankan `python -m uvicorn api.app.main:app --port 8000` (cwd `..`) dan `npm run dev -- --port 3000`.
   - Halaman `/` sementara hanya berisi `h1`.
   - Script `test:e2e` = `playwright test`.
@@ -923,7 +924,7 @@ test("cfg defaults on garbage", () => {
 ### Task 13: Komponen inti [Sonnet] · NFR-03
 
 **Files:**
-- Create: semua komponen 04 §5 di `dashboard/web/components/` kecuali `ask-panel.tsx`, `search.tsx`, `tour.tsx` (Task 20–21), ditambah `lib/echarts.ts` (registrasi modular), `components/charts/echart.tsx` (wrapper), dan `components/charts/{bar,dot,slope,timeline}.tsx`
+- Create: semua komponen 04 §5 di `dashboard/web/components/` kecuali `ask-panel.tsx`, `search.tsx`, `tour.tsx` (Task 20–21) dan `story/illusion-story.tsx` (Task 15), termasuk `pill.tsx` dan `word-reveal.tsx`, ditambah `lib/echarts.ts` (registrasi modular), `components/charts/echart.tsx` (wrapper), dan `components/charts/{bar,dot,slope,timeline}.tsx`
 - Create: `dashboard/web/app/_dev/components/page.tsx`, `dashboard/web/e2e/pages.spec.ts`
 
 **Interfaces:**
@@ -1005,7 +1006,7 @@ test("operator cannot sign off", async ({ page, context }) => {
 - [ ] **Step 3: Implementasikan** section R-A s/d R-J sesuai 03 §3.1. Buka `paper/script/figures/fig_niddgate_ui.png` sebagai rujukan visual (urutan, warna status, isi KPI); `data-testid="gates"` pada wadah R-D.
   - Server component mengambil `/readiness/all` sekali.
   - Client view memilih item dari URL tanpa fetch ulang; perubahan budget di-debounce 250 ms lalu fetch ulang.
-  - "Vonis terakhir" disimpan di localStorage untuk sidebar.
+  - "Vonis terakhir" disimpan di localStorage untuk chip di nav.
   - R-H hanya dirender bila endpoint sign-off ada (lihat §2).
 - [ ] **Step 4: Jalankan** e2e + `npm run build`. Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): deployment readiness hero page`.
@@ -1015,7 +1016,7 @@ test("operator cannot sign off", async ({ page, context }) => {
 ### Task 15: Halaman Ilusi 99% [Sonnet] · FR-03
 
 **Files:**
-- Create: `dashboard/web/app/illusion/page.tsx`, `dashboard/web/app/illusion/ladder.tsx`
+- Create: `dashboard/web/app/illusion/page.tsx`, `dashboard/web/app/illusion/ladder.tsx`, `dashboard/web/components/story/illusion-story.tsx`, `dashboard/web/public/story/*` (aset sendiri: SVG/webp dari figur paper; tanpa gambar template)
 - Modify: `dashboard/web/e2e/pages.spec.ts`
 
 **Interfaces:**
@@ -1028,8 +1029,11 @@ test("operator cannot sign off", async ({ page, context }) => {
   - kartu `leak` memuat teks `98,12%`; kartu `ttl` memuat kata "alarm";
   - setiap angka utama kartu 1–5 punya link ke `/evidence/`;
   - I-D menampilkan "0" untuk Siap.
+  - dengan `reducedMotion: 'reduce'`, halaman langsung tampil mode kartu; `?mode=cards` juga;
+  - tidak ada request ke `kedhar-components.pages.dev`.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
 - [ ] **Step 3: Implementasikan** I-A s/d I-E (03 §3.2), dengan `/readiness/all` untuk I-D. Rujukan visual: `paper/script/figures/fig_abstract.png`. Panah kiri/kanan menggerakkan kartu (mode presentasi).
+  - Port `docs/prototype/template/glyph-fan/glyph-fan-motion-template.tsx` ke `IllusionStory` sesuai tabel adegan 03 §3.2. Pertahankan pemberitahuan MIT. Ganti konten hardcode dengan props; `assetBase` = `/story/`.
 - [ ] **Step 4: Jalankan.** Expected: lulus.
 - [ ] **Step 5: Commit** `feat(web): illusion ladder page`.
 
