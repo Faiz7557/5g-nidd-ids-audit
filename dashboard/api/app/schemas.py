@@ -37,3 +37,156 @@ class Meta(BaseModel):
     data_versions: list[dict]
     counts: dict
     dataset: dict
+
+
+# --- Task 8: readiness, ilusi, bukti, audit, model (05 4.2 s/d 4.4) ---
+class Cfg(BaseModel):
+    model: str
+    feat: str
+    data: str
+    train_bs: int
+    target: str
+
+
+class Gate(BaseModel):
+    id: str
+    status: str
+    value: float | None
+    threshold: dict | float | None
+    why: Bi
+    evidence: dict
+
+
+class ClassRow(BaseModel):
+    cls: str
+    det: float
+    rec: float | None
+    flow_rec: float | None
+    n: int | None
+    missed: int | None
+    caught_in_10: float
+    status: str
+
+
+class Reason(BaseModel):
+    kind: str
+    ref: str
+    text: Bi
+
+
+class Assessment(BaseModel):
+    cfg: Cfg
+    cross_key: str
+    lab_key: str
+    test_bs: int
+    verdict: str
+    headline: Bi
+    kpis: dict
+    gates: list[Gate]
+    classes: list[ClassRow]
+    reasons: list[Reason]
+    alternatives: list[str]
+    raw: dict
+
+
+class ReadinessItem(BaseModel):
+    cfg: Cfg
+    cross_key: str
+    available: bool
+    assessment: Assessment | None
+
+
+class ReadinessAll(BaseModel):
+    budget: float
+    default: Cfg
+    items: list[ReadinessItem]
+    counts: dict
+
+
+class IllusionStep(BaseModel):
+    n: int
+    id: str
+    title: Bi
+    before: dict | None
+    after: dict
+    extra: list[dict]
+    unit: str
+    note: Bi | None
+    source: str
+    chart: dict | None
+    finding: str | None
+
+
+class Illusion(BaseModel):
+    steps: list[IllusionStep]
+
+
+class RunDetail(BaseModel):
+    run: dict
+    classes: list[dict]
+    confusion: dict | None
+    synflood: list[dict] | None
+    tuned_params: dict | None
+    summary: dict
+    seeds: list[dict]
+
+
+class Finding(BaseModel):
+    id: str
+    ord: int
+    title: Bi
+    found: Bi
+    breaks: Bi
+    did: Bi
+    metric: dict
+    gate: str | None
+    run_key: str | None
+    source_path: str
+
+
+class Pitfall(BaseModel):
+    id: str
+    name: Bi
+    ref: str
+    gate: str | None
+    status: str
+    note: Bi
+
+
+class ProtocolStep(BaseModel):
+    n: int
+    title: Bi
+    body: Bi
+    enforced_by: list[str]
+
+
+class DatasheetSection(BaseModel):
+    section: str
+    body: Bi
+
+
+class ModelEntry(BaseModel):
+    id: str
+    model: str
+    feat: str
+    data: str
+    train_bs: int
+    target: str
+    bytes: int
+    sha256: str
+    sklearn_version: str
+    xgboost_version: str
+    params: dict
+    n_train: int
+    trained_at: str
+    cross_metrics: dict
+    kaggle_config_key: str | None
+
+
+class ModelDetail(BaseModel):
+    model: ModelEntry
+    kaggle: dict | None
+    kaggle_classes: list[dict]
+    weaknesses: list[Bi]
+    intended_use: Bi
+    not_intended: Bi
