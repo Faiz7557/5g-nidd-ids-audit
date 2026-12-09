@@ -11,12 +11,8 @@ def test_fixture_hours(mini):
 
 @pytest.mark.data
 def test_real_rates(full):
-    r = rates.compute(full)
-    assert abs(r["capture_hours_bs1"] - 4.38) < 0.01
-    assert abs(r["benign_records_per_hour_B_bs1"] / 28637 - 1) < 0.01
-    assert abs(r["benign_flows_per_hour_B_bs1"] / 1832 - 1) < 0.01
-    assert abs(r["benign_records_per_hour_B_bs2"] / 16159 - 1) < 0.01
-    assert abs(r["benign_flows_per_hour_B_bs2"] / 1134 - 1) < 0.01
+    # Persis sama dengan acuan paper (readiness.FLOWS_PER_HOUR); selisih sekecil apa pun mengubah alarm/jam di layar.
+    assert rates.compute(full) == rates.FALLBACK
 
 
 def test_fallback_written_when_no_raw(db_no_raw):

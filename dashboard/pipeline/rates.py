@@ -16,11 +16,13 @@ def compute(df) -> dict[str, float]:
     out = {}
     for n in (1, 2):
         # durasi BS = jumlah durasi blok; t sudah dikurangi min blok, jadi durasi = max t
-        hours = df[df.bs == n].groupby("blk")["t"].max().sum() / 3600
+        # Aturan acuan 02 §4 dan paper/script/readiness.py: durasi dibulatkan ke 0,01 jam, laju ke bilangan bulat
+        # (round half-even Python). Tanpa ini alarm/jam di layar berbeda dengan Tabel 5.1 (24,8 vs 24,7).
+        hours = round(df[df.bs == n].groupby("blk")["t"].max().sum() / 3600, 2)
         ben = b[(b.bs == n) & (b.Label == "Benign")]
         out[f"capture_hours_bs{n}"] = float(hours)
-        out[f"benign_records_per_hour_B_bs{n}"] = len(ben) / hours
-        out[f"benign_flows_per_hour_B_bs{n}"] = ben.flow.nunique() / hours
+        out[f"benign_records_per_hour_B_bs{n}"] = float(round(len(ben) / hours))
+        out[f"benign_flows_per_hour_B_bs{n}"] = float(round(ben.flow.nunique() / hours))
     return out
 
 
