@@ -112,6 +112,9 @@ TAG = {'RUN': (('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD) + (f'-p{PART
        'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
 SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens', 'resnet', 'ftt', 'tabnet'}   # tabpfn: praproses sendiri
 REFIT = {'knn', 'tabpfn'}   # "model" = data latihnya sendiri: disimpan sebagai indeks baris latih, bukan objek model
+# Tanpa tuning: `ens` setelan tetap; `tabpfn` tanpa hyperparameter terlatih; `resnet`/`tabnet` setelan bawaan
+# (ResNet 256-128, lr 1e-3; TabNet n_d 16, lr 2e-2) dengan early stopping, agar run ringkas.
+NO_TUNE = {'ens', 'tabpfn', 'resnet', 'tabnet'}
 # Revisi kode yang mengubah angka, dicatat di kolom `rev` setiap run. Rev 2: `lgbm` memakai min_child_weight=1, karena
 # bawaannya (1e-3) membuat nilai daun meledak pada multikelas timpang. TUNE/ANALYZE membuang run `lgbm` rev < 2
 # (run lama tanpa kolom `rev` = rev 1).
@@ -796,9 +799,7 @@ GRIDS = {
     'mlp': list(ParameterGrid({'hidden': ['256-128', '512-256'], 'lr': [1e-3, 3e-3]})),
     'cnn1d': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
     'cnn2d': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
-    'resnet': list(ParameterGrid({'lr': [1e-3, 3e-3]})),
     'ftt': list(ParameterGrid({'lr': [3e-4, 1e-3]})),
-    'tabnet': list(ParameterGrid({'n_d': [8, 16], 'lr': [2e-2]})),
 }
 MAX_TRIALS = {'xgb': 8, 'lgbm': 8, 'cat': 8}   # random search; dt/rf/lainnya: grid penuh
 if MODE == 'SMOKE':
@@ -840,7 +841,7 @@ def tune_split(tr, y):
 
 def tune(name, data, scen, target, tr, y, feat):
     key = f'{name}|{data}|{scen}|{target}|{feat}'
-    if name in BASE or name in ('ens', 'tabpfn'):   # tabpfn: tanpa hyperparameter yang dilatih
+    if name in BASE or name in NO_TUNE:
         return {}
     if key in TUNED:
         return TUNED[key]
