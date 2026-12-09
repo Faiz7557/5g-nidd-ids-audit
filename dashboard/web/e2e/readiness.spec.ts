@@ -1,0 +1,85 @@
+import { expect, test } from "@playwright/test";
+
+test("default matches the paper figure", async ({ page }) => {
+  // fig_niddgate_ui
+  await page.goto("/");
+  await expect(page.getByTestId("verdict")).toContainText("Tidak siap");
+  const kpi = page.getByTestId("kpis"); // the 4 StatTiles (each tile carries data-testid=kpi)
+  await expect(kpi).toContainText("9,2");
+  await expect(kpi).toContainText("< 1");
+  await expect(kpi).toContainText("0,9964 → 0,9023");
+  await expect(kpi).toContainText("2 dari 5");
+  await expect(page.getByTestId("gates")).toContainText("Heuristik");
+  await expect(page.getByTestId("verdict")).toContainText("Skor turun 0,0941"); // strongest reason: G4
+});
+
+test("removing TTL changes the verdict and raises alarms", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: /tanpa TTL/i }).click();
+  await expect(page).toHaveURL(/feat=F3/);
+  await expect(page.getByTestId("gate-G5")).toContainText("Lolos");
+  await expect(page.getByTestId("verdict")).toContainText("Validasi dulu");
+  await expect(page.getByTestId("kpis")).toContainText("8,7"); // alarms rise from < 1 to about 9 per hour
+});
+
+test("changing the configuration is fast and does not refetch", async ({ page }) => {
+  await page.goto("/");
+  let calls = 0;
+  page.on("request", (r) => r.url().includes("/readiness") && calls++);
+  const t0 = Date.now();
+  await page.getByRole("radio", { name: /tanpa TTL/i }).click();
+  await expect(page.getByTestId("verdict")).toContainText("Validasi dulu");
+  expect(Date.now() - t0).toBeLessThan(300);
+  expect(calls).toBe(0);
+});
+
+test("original data shows no alarm rate", async ({ page }) => {
+  await page.goto("/?data=A");
+  await expect(page.getByTestId("kpis")).toContainText("tidak dihitung");
+  await expect(page.getByRole("slider")).toBeDisabled();
+  await expect(page.getByTestId("verdict")).toBeVisible();
+});
+
+test("unavailable options are disabled with a reason", async ({ page }) => {
+  await page.goto("/?model=dt");
+  const r = page.getByRole("radio", { name: /tanpa TTL/i });
+  await expect(r).toHaveAttribute("aria-disabled", "true");
+  await expect(r).toHaveAttribute("title", "Tidak dieksperimenkan");
+});
+
+test("garbage query falls back to defaults", async ({ page }) => {
+  await page.goto("/?model=svm&budget=-5");
+  await expect(page.getByTestId("verdict")).toContainText("Tidak siap");
+  await expect(page.getByRole("slider")).toHaveValue("10");
+});
+
+test("every KPI links to evidence", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("kpis").locator("a")).toHaveCount(4);
+});
+
+test("operator cannot sign off", async ({ page, context }) => {
+  await context.addCookies([{ name: "role", value: "operator", url: "http://localhost:3000" }]);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Setujui pilot" })).toHaveCount(0);
+});
+
+test("budget slider refetches once after a debounce and keeps the config", async ({ page }) => {
+  await page.goto("/");
+  const slider = page.getByRole("slider");
+  await slider.focus();
+  const reqs: string[] = [];
+  page.on("request", (r) => r.url().includes("/readiness/all") && reqs.push(r.url()));
+  await slider.press("ArrowRight");
+  await slider.press("ArrowRight");
+  await expect(page).toHaveURL(/budget=12/);
+  expect(reqs).toHaveLength(1);
+});
+
+test("last verdict is stored for the nav chip", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("verdict")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("nidd.lastVerdict") ?? "{}")))
+    .toMatchObject({ verdict: "not_ready", model: "xgb" });
+});
