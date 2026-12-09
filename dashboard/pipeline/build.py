@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import paths
+from . import audit_seed
 from .results_import import create_schema, import_results
 
 
@@ -21,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     con = sqlite3.connect(tmp)
     create_schema(con)
     import_results(con, paths.KAGGLE)
+    audit_seed.seed(con)
     meta = {
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source_sha256": hashlib.sha256((paths.KAGGLE / "results.jsonl").read_bytes()).hexdigest(),
