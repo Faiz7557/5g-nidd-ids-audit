@@ -24,6 +24,7 @@ test("removing TTL changes the verdict and raises alarms", async ({ page }) => {
 
 test("changing the configuration is fast and does not refetch", async ({ page }) => {
   await page.goto("/");
+  await page.locator("[data-hydrated]").waitFor(); // NFR-02 measures a warm page, not hydration
   let calls = 0;
   page.on("request", (r) => r.url().includes("/readiness") && calls++);
   const t0 = Date.now();
@@ -66,6 +67,7 @@ test("operator cannot sign off", async ({ page, context }) => {
 
 test("budget slider refetches once after a debounce and keeps the config", async ({ page }) => {
   await page.goto("/");
+  await page.locator("[data-hydrated]").waitFor();
   const slider = page.getByRole("slider");
   await slider.focus();
   const reqs: string[] = [];

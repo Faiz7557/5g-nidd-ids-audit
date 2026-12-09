@@ -146,7 +146,7 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
             <span className="gf-desk" data-n="9">
               <RoleSelect />
             </span>
-            <span data-n="10">
+            <span data-n="10" data-tour="ask">
               <Pill onClick={onAsk}>{t("Ask", "Tanya")}</Pill>
             </span>
             <button type="button" className="gf-menu-btn" data-n="11" aria-expanded={more} onClick={() => setMore(!more)}>

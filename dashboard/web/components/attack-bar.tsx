@@ -36,8 +36,12 @@ export function AttackBar({
           ))}
         </div>
         <p className="m-0 mt-1 text-[12.5px] text-ink-2">
-          {t(`${x} of 10 caught`, `${x} dari 10 tertangkap`)}
-          {flowDet != null && (
+          {st === "insufficient" ? (
+            t("Not scored: too few flows to judge.", "Tidak dinilai: flow terlalu sedikit.")
+          ) : (
+            t(`${x} of 10 caught`, `${x} dari 10 tertangkap`)
+          )}
+          {flowDet != null && st !== "insufficient" && (
             <span className="text-ink-3">
               {" · "}
               {t(`per flow: ${fmt(flowDet * 10, { digits: 1, lang })} of 10`, `per flow: ${fmt(flowDet * 10, { digits: 1, lang })} dari 10`)}

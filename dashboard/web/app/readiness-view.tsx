@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, API_BASE } from "@/lib/api";
@@ -83,6 +83,8 @@ function featLabel(f: Cfg["feat"]) {
   }[f];
 }
 
+const noop = () => () => {};
+
 export function ReadinessView({ initial }: { initial: Readiness | null }) {
   const { lang } = useLang();
   const sp = useSearchParams();
@@ -95,6 +97,8 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
   }
   const [data, setData] = useState<Readiness | null>(initial);
   const [b, setB] = useState(cur.budget);
+  // true only after hydration; e2e waits for data-hydrated before timing a change (NFR-02 = warm page)
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
 
   // Sleeping API (03 §4): retry every 5 s, at most 24 times, then the page fills in by itself.
   const asleep = data === null;
@@ -177,7 +181,7 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
   const dataA = cur.data === "A";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-hydrated={hydrated || undefined}>
       <WordReveal as="h1" text={title} />
 
       {/* R-A */}

@@ -1,4 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+
+// /_dev pages return 404 in production builds by design.
+test.skip(!!process.env.E2E_PROD, "dev-only component gallery");
 
 test("status chips have icon and word", async ({ page }) => {
   await page.goto("/_dev/components");

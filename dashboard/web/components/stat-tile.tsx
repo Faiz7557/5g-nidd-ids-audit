@@ -22,7 +22,9 @@ export function StatTile({
         {label}
         {tag && <SourceTag kind={tag} />}
       </span>
-      <span className="num text-[28px] font-semibold leading-tight text-ink md:text-[32px]">{value}</span>
+      <span className="num whitespace-nowrap text-[28px] font-semibold leading-tight tracking-tight text-ink md:text-[clamp(22px,2.1vw,32px)]">
+        {value}
+      </span>
       <span className="text-[12.5px] text-ink-2">{meaning}</span>
     </>
   );
