@@ -44,7 +44,7 @@ export function Pill({
   children: ReactNode;
 }) {
   const cls =
-    "group inline-flex h-11 md:h-8 items-center gap-2 whitespace-nowrap rounded-ctl px-3.5 text-[12.5px] font-semibold cursor-pointer " +
+    "group inline-flex h-[44px] md:h-8 items-center gap-2 whitespace-nowrap rounded-ctl px-3.5 text-[12.5px] font-semibold cursor-pointer " +
     (variant === "ink" ? "bg-ink text-ground!" : "border border-line-2 bg-transparent text-ink!");
   const inner = (
     <>

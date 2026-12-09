@@ -39,8 +39,8 @@ export function LadderStep({
       style={{ borderLeftColor: EDGE[tone] }}
     >
       {valueHref ? (
-        <div className="flex min-h-11 items-center gap-4 p-4">
-          <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 flex-1 cursor-pointer items-center gap-4 text-left">
+        <div className="flex min-h-[44px] items-center gap-4 p-4">
+          <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-4 text-left">
             <span className="num text-[12.5px] font-semibold text-ink-3">{index + 1}</span>
             <span className="flex-1 text-base font-semibold tracking-[-0.01em] text-ink">{title}</span>
           </button>
@@ -53,7 +53,7 @@ export function LadderStep({
           </button>
         </div>
       ) : (
-        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full cursor-pointer items-center gap-4 p-4 text-left">
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[44px] w-full cursor-pointer items-center gap-4 p-4 text-left">
           <span className="num text-[12.5px] font-semibold text-ink-3">{index + 1}</span>
           <span className="flex-1 text-base font-semibold tracking-[-0.01em] text-ink">{title}</span>
           <span className={valueCls}>{value}</span>

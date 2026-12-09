@@ -58,7 +58,7 @@ export function SegmentedControl<V extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => !o.disabled && onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
-            className={`min-h-11 px-3 text-[12.5px] font-semibold md:min-h-8 ${
+            className={`min-h-[44px] px-3 text-[12.5px] font-semibold md:min-h-8 ${
               on ? "bg-ink text-ground" : o.disabled ? "cursor-not-allowed text-ink-3 line-through" : "cursor-pointer text-ink-2 hover:text-ink"
             }`}
           >

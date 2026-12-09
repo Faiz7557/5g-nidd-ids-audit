@@ -13,7 +13,7 @@ export function GateRow({ gate, status, why, evidenceHref }: { gate: string; sta
       <span className="w-full text-sm font-semibold text-ink md:w-48">{gate}</span>
       <StatusChip status={status} />
       <p className="m-0 min-w-0 flex-1 basis-60 text-sm text-ink-2">{why}</p>
-      <Link href={evidenceHref} className="inline-flex min-h-11 items-center text-[12.5px] font-semibold text-ink underline md:min-h-0">
+      <Link href={evidenceHref} className="inline-flex min-h-[44px] items-center text-[12.5px] font-semibold text-ink underline md:min-h-0">
         {t("See evidence", "Lihat bukti")}
       </Link>
     </div>

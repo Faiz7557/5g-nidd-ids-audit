@@ -62,7 +62,7 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
   }, [last]);
 
   const headline = M.h2.flat().map((s) => s.s).filter(Boolean).join(" ");
-  const btn = "inline-flex h-11 min-w-24 cursor-pointer items-center justify-center rounded-ctl border border-line-2 px-4 text-[12.5px] font-semibold text-ink disabled:cursor-default disabled:opacity-40 md:h-8";
+  const btn = "inline-flex h-[44px] min-w-24 cursor-pointer items-center justify-center rounded-ctl border border-line-2 px-4 text-[12.5px] font-semibold text-ink disabled:cursor-default disabled:opacity-40 md:h-8";
 
   return (
     <div data-testid="story-cards" className="flex flex-col gap-4">

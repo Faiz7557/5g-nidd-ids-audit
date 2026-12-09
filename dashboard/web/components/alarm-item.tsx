@@ -36,7 +36,7 @@ export function AlarmItem({ row, onTriage }: { row: AlarmRow; onTriage?: (v: Tri
               key={v}
               type="button"
               onClick={() => onTriage(v)}
-              className="min-h-11 cursor-pointer rounded-ctl border border-line-2 px-2.5 text-[12.5px] font-semibold text-ink hover:bg-panel-2 md:min-h-8"
+              className="min-h-[44px] cursor-pointer rounded-ctl border border-line-2 px-2.5 text-[12.5px] font-semibold text-ink hover:bg-panel-2 md:min-h-8"
             >
               {label}
             </button>

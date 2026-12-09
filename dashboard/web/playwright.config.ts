@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 // The Python API is optional: set E2E_API=1 to start it (needed from Task 14 on).
 // wake.spec.ts fakes /health with page.route and does not need it.
@@ -22,6 +22,14 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,
   use: { baseURL: `http://localhost:${webPort}` },
+  projects: [
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
+    {
+      name: "mobile",
+      // Chromium engine with a 375x812 touch viewport (no WebKit download needed).
+      use: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, userAgent: devices["Pixel 5"].userAgent },
+    },
+  ],
   webServer: [
     ...(process.env.E2E_API
       ? [

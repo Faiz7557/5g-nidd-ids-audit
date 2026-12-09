@@ -62,7 +62,7 @@ export function IllusionStory({ illusion, verdictCounts, lang, mode }: IllusionS
       data-testid="story-mode-toggle"
       onClick={() => setManual(cards ? "story" : "cards")}
       className={
-        "inline-flex h-11 cursor-pointer items-center rounded-ctl border border-line-2 bg-ground px-3.5 text-[12.5px] font-semibold text-ink md:h-8 " +
+        "inline-flex h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 bg-ground px-3.5 text-[12.5px] font-semibold text-ink md:h-8 " +
         (cards ? "self-end" : "fixed bottom-20 left-4 z-50 shadow-(--shadow-float) md:bottom-4")
       }
     >

@@ -229,6 +229,12 @@ a {
   color: var(--ink-3);
   cursor: pointer;
 }
+@media (max-width: 767px) {
+  .gf-lang button {
+    height: 44px;
+    min-width: 44px;
+  }
+}
 .gf-lang button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--ground);

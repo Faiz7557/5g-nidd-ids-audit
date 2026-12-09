@@ -49,7 +49,7 @@ export function FindingCard({ finding: f, logHref }: { finding: Finding; logHref
         ))}
       </dl>
       {logHref && (
-        <a href={logHref} className="inline-flex min-h-11 items-center text-[12.5px] font-semibold text-ink underline md:min-h-0">
+        <a href={logHref} className="inline-flex min-h-[44px] items-center text-[12.5px] font-semibold text-ink underline md:min-h-0">
           {t("Open log", "Buka log")}
         </a>
       )}

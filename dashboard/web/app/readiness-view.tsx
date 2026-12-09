@@ -344,7 +344,7 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
                 disabled={dataA}
                 onChange={(e) => setB(Number(e.target.value))}
                 aria-label={t("False alarms per hour the NOC can handle", "Alarm palsu per jam yang sanggup ditangani NOC")}
-                className="h-11 w-full accent-signal disabled:opacity-50"
+                className="h-[44px] w-full accent-signal disabled:opacity-50"
               />
             </label>
             <p className="m-0 text-[12.5px] text-ink-3">
@@ -373,7 +373,7 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
                         go(alt.cfg);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
-                      className="flex min-h-11 cursor-pointer flex-col items-start gap-2 rounded-card border border-line bg-panel p-4 text-left shadow-(--shadow-card) hover:border-line-2"
+                      className="flex min-h-[44px] cursor-pointer flex-col items-start gap-2 rounded-card border border-line bg-panel p-4 text-left shadow-(--shadow-card) hover:border-line-2"
                     >
                       <StatusChip status={alt.assessment.verdict} />
                       <span className="text-sm font-semibold text-ink">
