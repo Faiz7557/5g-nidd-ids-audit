@@ -141,6 +141,17 @@ Di versi awal notebook, `lgbm` multikelas runtuh secara acak, dengan selisih mac
 - **Jangan jalankan notebook `PIPELINE_MODELS='lgbm'`.** Hasil rev 2 akan otomatis dipakai lagi oleh `TUNE` dan `ANALYZE`.
 - `ANALYZE` mengambil file prediksi (`preds/*.npz`) dari folder output yang sama dengan baris hasil yang dipakai, bukan menurut urutan nama dataset.
 
+### 6.2 Sisa run CPU tidak dijalankan (keputusan 10 Desember 2026)
+
+Bagian classic berhenti di 243 dari 747 run. Sisa 504 run (`knn` 145, `dt` 145, `rf` 145, `svm` 69) **tidak dijalankan dan tidak masuk analisis zoo**. Sebagai gantinya dipakai 580 run model tabular dari notebook `custom-*` (`results/model_zoo/manjar/`): `resnet`, `tabnet`, `realmlp`, `dcnv2`, masing-masing 145 run, GPU, tanpa tuning, data sama (`audit.json` identik).
+
+- Zoo efektif: **1.693 run**. Sumbernya shard `gpu-p1of3`, `gpu-p2of3`, `gpu-p3of3`, `classic-p1of2`, `classic-p2of2` (output versi 10 Desember), `custom-resnet-tabnet`, `custom-realmlp`, dan `custom-dcnv2`. Model penuh (145 run): `xgb`, `cat`, `ens`, `mlp`, `cnn1d`, `cnn2d`, `lr`, `resnet`, `tabnet`, `realmlp`, `dcnv2`. Tanpa key ganda.
+- `tabm` hanya punya 1 run (sesi dihentikan). Run ini dibuang dan tidak disalin ke `results/model_zoo/manjar/`. Bila memakai output Kaggle langsung, jangan lampirkan `results_custom-tabm-realmlp.jsonl`.
+- `dt` dan `rf` tetap tersedia dari 243 run paper v2 (`paper/script/kaggle_results/`). `reproduksi_vs_lama.csv` hanya berisi `xgb`.
+- `svm` parsial (76 run). `ANALYZE` membuang model yang mencakup kurang dari 90% konfigurasi dari uji Friedman, jadi `svm` hanya muncul di leaderboard, tidak di `rank_friedman.csv`. Kode tidak perlu diubah.
+- Langkah "setiap key dari 1.617 run ada" di `AUDIT_model_zoo.md` §6 tidak berlaku lagi. Cukup pastikan tidak ada key ganda.
+- **Jangan jalankan notebook `zoo-knn-*`, `zoo-dtrf`, atau estafet `classic-*`.**
+
 ## 7. Tahap 3: `ANALYZE`
 
 1. Buka `zoo-analyze`, set `STAGE = 'ANALYZE'`, pakai CPU.

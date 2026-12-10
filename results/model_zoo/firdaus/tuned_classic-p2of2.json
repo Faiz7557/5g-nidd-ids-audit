@@ -220,5 +220,29 @@
  },
  "svm|B|P2flow|9c|F2": {
   "C": 1.0
+ },
+ "svm|B|P2pola|9c|F2": {
+  "C": 1.0
+ },
+ "svm|B|P3a|9c|F2": {
+  "C": 1.0
+ },
+ "svm|B|P3b|9c|F2": {
+  "C": 1.0
+ },
+ "svm|B|P3a|9c|F3": {
+  "C": 1.0
+ },
+ "svm|B|P3b|9c|F3": {
+  "C": 1.0
+ },
+ "svm|B|P1|9c|Fdst": {
+  "C": 1.0
+ },
+ "svm|B|P3b|9c|Fdst": {
+  "C": 1.0
+ },
+ "svm|B|P3a|9c|Fsrc": {
+  "C": 1.0
  }
 }
