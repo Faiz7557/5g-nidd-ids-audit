@@ -16,7 +16,11 @@ _WEAK = [{"id": "Hanya dua base station, sehingga BS lain juga berarti sesi, har
           "en": "Only two base stations, so the other BS also means a different session, day, and attacker."},
          {"id": "ICMP Flood hanya dua flow, tidak bisa dinilai.", "en": "ICMP Flood is only two flows and cannot be judged."},
          {"id": "Efek TTL terukur kuat pada XGBoost; tanpa TTL ada alarm palsu tambahan.",
-          "en": "The TTL effect is measured strongly on XGBoost; dropping TTL adds false alarms."}]
+          "en": "The TTL effect is measured strongly on XGBoost; dropping TTL adds false alarms."},
+         {"id": "TTL dan port bisa diatur penyerang, sehingga model yang bersandar pada keduanya bisa dikelabui (evasion).",
+          "en": "TTL and ports can be set by an attacker, so a model that leans on them can be evaded (evasion)."},
+         {"id": "Trafik Benign didominasi satu aliran.", "en": "Benign traffic is dominated by one stream."},
+         {"id": "Skor per flow baru ada setelah flow selesai.", "en": "The per-flow score only exists after a flow has ended."}]
 
 
 def _entry(r) -> dict:

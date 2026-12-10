@@ -26,7 +26,8 @@ CREATE TABLE runs (
   acc REAL, mcc REAL, macro_f1 REAL, macro_f1_noicmp REAL, fpr REAL, det_rate REAL,
   flow_n INTEGER, flow_macro_f1 REAL, flow_fpr REAL, flow_det_rate REAL,
   p4_frac REAL, p4_macro_f1 REAL, p4_fpr REAL,
-  raw TEXT NOT NULL                   -- baris JSON asli, untuk ketertelusuran
+  raw TEXT NOT NULL,                  -- baris JSON asli, untuk ketertelusuran
+  source TEXT NOT NULL DEFAULT 'paper' CHECK (source IN ('paper','zoo'))  -- paper = 243 run paper v2; zoo = results/model_zoo
 ) STRICT;
 CREATE INDEX ix_runs_config ON runs(config_key);
 
@@ -46,7 +47,8 @@ CREATE TABLE run_summary (
   macro_f1 REAL, macro_f1_std REAL, macro_f1_noicmp REAL, acc REAL, acc_std REAL,
   fpr REAL, fpr_std REAL, det_rate REAL,
   flow_macro_f1 REAL, flow_macro_f1_std REAL, flow_fpr REAL, flow_det_rate REAL,
-  p4_frac REAL, p4_macro_f1 REAL, fit_s REAL, pred_us_per_row REAL
+  p4_frac REAL, p4_macro_f1 REAL, fit_s REAL, pred_us_per_row REAL,
+  source TEXT NOT NULL DEFAULT 'paper' CHECK (source IN ('paper','zoo'))
 ) STRICT;
 
 CREATE TABLE run_summary_class (
@@ -204,8 +206,8 @@ def _std(xs):
     return statistics.pstdev(xs) if xs else None
 
 
-def import_results(con: sqlite3.Connection, kaggle_dir: Path) -> None:
-    rows = _jsonl(kaggle_dir / "results.jsonl")
+def insert_runs(con: sqlite3.Connection, rows: list, source: str = "paper") -> None:
+    """runs, run_class, run_summary, run_summary_class untuk `rows` (dipakai paper dan zoo)."""
     groups: dict[str, list] = {}
     for r in sorted(rows, key=lambda r: r["rep"]):
         ck = _config_key(r)
@@ -213,11 +215,11 @@ def import_results(con: sqlite3.Connection, kaggle_dir: Path) -> None:
         cls = {c: {m: _clean(r.get(f"{m}_{c}")) for m in _PER_CLASS} for c in CLASSES}
         con.execute(
             f"INSERT INTO runs (key, config_key, data, feat, scen, rep, model, target, exps, params, raw, "
-            f"{', '.join(_RUN_COLS)}) VALUES ({', '.join('?' * (11 + len(_RUN_COLS)))})",
+            f"{', '.join(_RUN_COLS)}, source) VALUES ({', '.join('?' * (12 + len(_RUN_COLS)))})",
             (r["key"], ck, r["data"], r["feat"], r["scen"], r["rep"], r["model"], r["target"],
              json.dumps(r["exps"]), r["params"] if isinstance(r["params"], str) else json.dumps(r["params"]),
              json.dumps(r),
-             *vals.values()))
+             *vals.values(), source))
         for c, d in cls.items():
             if any(v is not None for v in d.values()):
                 con.execute("INSERT INTO run_class VALUES (?,?,?,?,?,?,?)",
@@ -229,12 +231,12 @@ def import_results(con: sqlite3.Connection, kaggle_dir: Path) -> None:
         col = lambda k: [v[k] for _, v, _ in g]
         m = lambda k: _mean(col(k))
         con.execute(
-            "INSERT INTO run_summary VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO run_summary VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ck, r0["data"], r0["feat"], r0["scen"], r0["model"], r0["target"], len(g), json.dumps(r0["exps"]), r0["key"],
              m("macro_f1"), _std(col("macro_f1")), m("macro_f1_noicmp"), m("acc"), _std(col("acc")),
              m("fpr"), _std(col("fpr")), m("det_rate"),
              m("flow_macro_f1"), _std(col("flow_macro_f1")), m("flow_fpr"), m("flow_det_rate"),
-             m("p4_frac"), m("p4_macro_f1"), m("fit_s"), m("pred_us_per_row")))
+             m("p4_frac"), m("p4_macro_f1"), m("fit_s"), m("pred_us_per_row"), source))
         for c in CLASSES:
             if all(v is None for v in cls0[c].values()) and all(x[2][c]["rec"] is None for x in g):
                 continue
@@ -242,6 +244,9 @@ def import_results(con: sqlite3.Connection, kaggle_dir: Path) -> None:
             con.execute("INSERT INTO run_summary_class VALUES (?,?,?,?,?,?,?)",
                         (ck, c, cls0[c]["n"], a("rec"), a("prec"), a("det"), a("flow_rec")))
 
+
+def import_results(con: sqlite3.Connection, kaggle_dir: Path) -> None:
+    insert_runs(con, _jsonl(kaggle_dir / "results.jsonl"))
     for r in _jsonl(kaggle_dir / "confusions.jsonl"):
         con.execute("INSERT INTO confusions VALUES (?,?,?)",
                     (r["key"], json.dumps([CLASSES[i] for i in r["labels"]]), json.dumps(r["cm"])))

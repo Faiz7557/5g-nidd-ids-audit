@@ -1,8 +1,8 @@
 def q(db, sql, *a): return db.execute(sql, a).fetchone()[0]
 
 def test_counts(db):
-    assert q(db, "select count(*) from runs") == 243
-    assert q(db, "select count(*) from run_summary") == 79
+    assert q(db, "select count(*) from runs where source='paper'") == 243
+    assert q(db, "select count(*) from run_summary where source='paper'") == 79
     assert q(db, "select count(*) from confusions") == 29
 
 def test_headline_numbers(db):

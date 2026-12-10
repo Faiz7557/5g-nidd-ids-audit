@@ -6,7 +6,7 @@ import { EvidenceView, type EvidenceData } from "./evidence-view";
 export default async function EvidencePage({ searchParams }: PageProps<"/evidence">) {
   const sp = await searchParams;
   const qs = new URLSearchParams();
-  for (const k of ["exp", "data", "feat", "scen", "model", "target"]) if (typeof sp[k] === "string" && sp[k]) qs.set(k, sp[k] as string);
+  for (const k of ["exp", "data", "feat", "scen", "model", "target", "source"]) if (typeof sp[k] === "string" && sp[k]) qs.set(k, sp[k] as string);
   let data: EvidenceData | null = null;
   try {
     const [configs, readiness, meta] = await Promise.all([

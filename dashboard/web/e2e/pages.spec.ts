@@ -56,6 +56,14 @@ test.describe("evidence and model cards", () => {
     }
   });
 
+  test("source chip switches to the model zoo and the lowest-detection column names a class", async ({ page }) => {
+    await page.goto("/evidence");
+    await expect(page.locator("[data-testid=min-det]:visible").first()).toContainText(/[A-Za-z]/);
+    await page.goto("/evidence?source=zoo&model=resnet");
+    expect(await rows(page).count()).toBeGreaterThan(0);
+    await expect(rows(page).first()).toContainText("resnet");
+  });
+
   test("run with a confusion matrix shows a 9 x 9 grid and highlights ?row", async ({ page }) => {
     await page.goto(`/evidence/${encodeURIComponent("B|F2|P3b|0|xgb|9c")}?row=SYNFlood`);
     const grid = page.getByTestId("confusion-grid");

@@ -6,7 +6,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import audit_seed, live_models, load, paths, rates, replay, samples
+from . import audit_seed, zoo_import, live_models, load, paths, rates, replay, samples
 from .results_import import create_schema, import_results
 
 
@@ -22,12 +22,16 @@ def main(argv: list[str] | None = None) -> int:
     create_schema(con)
     import_results(con, paths.KAGGLE)
     audit_seed.seed(con)
+    zoo_import.import_zoo(con, paths.ZOO)
     meta = {
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source_sha256": hashlib.sha256((paths.KAGGLE / "results.jsonl").read_bytes()).hexdigest(),
         "schema_version": "1",
-        "n_runs": str(con.execute("select count(*) from runs").fetchone()[0]),
-        "n_configs": str(con.execute("select count(*) from run_summary").fetchone()[0]),
+        "n_runs": str(con.execute("select count(*) from runs where source='paper'").fetchone()[0]),
+        "n_configs": str(con.execute("select count(*) from run_summary where source='paper'").fetchone()[0]),
+        "n_runs_zoo": str(con.execute("select count(*) from runs where source='zoo'").fetchone()[0]),
+        "n_configs_zoo": str(con.execute("select count(*) from run_summary where source='zoo'").fetchone()[0]),
+        "zoo_sha256": zoo_import.zoo_sha256(paths.ZOO),
         "dataset_doi": "10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361",
         "dataset_license": "CC BY 4.0",
     }

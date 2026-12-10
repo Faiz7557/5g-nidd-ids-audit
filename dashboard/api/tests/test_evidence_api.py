@@ -40,3 +40,21 @@ def test_models_registry(client):
     assert ids == sorted(f"{m}-{f}-bs{b}" for m in ("dt", "xgb") for f in ("F2", "F3") for b in (1, 2))  # Task 5
     assert client.get("/models/xgb-F3-bs2").status_code == 200
     assert client.get("/models/svm-F2-bs1").status_code == 404
+
+
+def test_zoo_source(client):
+    paper = client.get("/evidence/configs").json()
+    assert len(paper) == 79 and {r["source"] for r in paper} == {"paper"}
+    zoo = client.get("/evidence/configs?source=zoo").json()
+    assert any(r["model"] == "resnet" for r in zoo) and {r["source"] for r in zoo} == {"zoo"}
+    assert len(client.get("/evidence/configs?source=all").json()) == len(paper) + len(zoo)
+    assert client.get("/evidence/configs?source=x").status_code == 422
+    assert client.get(f"/evidence/runs/{zoo[0]['rep0_key']}").status_code == 200
+    assert all(r["min_det"] is None or r["min_det"]["cls"] != "Benign" for r in paper + zoo)
+    assert any(r["min_det"] for r in paper)
+
+
+def test_weaknesses_carry_evasion(client):
+    mid = client.get("/models").json()[0]["id"]
+    w = " ".join(x["en"] for x in client.get(f"/models/{mid}").json()["weaknesses"])
+    assert "evaded" in w and "after a flow has ended" in w

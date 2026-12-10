@@ -45,17 +45,6 @@ export function ModelView({ data, id }: { data: ModelData | null; id: string }) 
   const { model: m, kaggle, kaggle_classes, weaknesses, intended_use, not_intended } = data;
   const other = m.train_bs === 1 ? 2 : 1;
   const f4 = (n: Num | undefined) => fmt(n ?? null, { digits: 4, lang });
-  // Two weaknesses of 03 §3.7 that the API text does not carry.
-  const extra: Bi[] = [
-    {
-      en: "TTL and ports can be set by an attacker, so a model that leans on them can be evaded (evasion).",
-      id: "TTL dan port bisa diatur penyerang, sehingga model yang bersandar pada keduanya bisa dikelabui (evasion).",
-    },
-    {
-      en: "Benign traffic is dominated by one stream, and the per-flow score exists only after a flow has ended.",
-      id: "Trafik Benign didominasi satu aliran, dan skor per flow baru tersedia setelah flow selesai.",
-    },
-  ];
   return (
     <div className="flex flex-col gap-8">
       <WordReveal as="h1" text={`${MODEL[m.model] ?? m.model} · ${m.feat} · BS${m.train_bs}`} />
@@ -141,7 +130,7 @@ export function ModelView({ data, id }: { data: ModelData | null; id: string }) 
       <section id="weaknesses" className={card}>
         <h2 className={h2}>{t("Known weaknesses", "Kelemahan yang diketahui")}</h2>
         <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm text-ink-2">
-          {[...weaknesses, ...extra].map((w, i) => (
+          {weaknesses.map((w, i) => (
             <li key={i}>{w[lang]}</li>
           ))}
         </ul>

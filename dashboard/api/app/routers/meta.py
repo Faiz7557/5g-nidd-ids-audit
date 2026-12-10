@@ -39,5 +39,6 @@ def meta():
         rates=rates, rates_source=m.get("rates_source"),
         thresholds=readiness.THRESHOLDS, thresholds_calibrated=False,
         classes=_rows("classes"), feature_sets=fsets, data_versions=_rows("data_versions"),
-        counts={"runs": int(m["n_runs"]), "configs": int(m["n_configs"])},
+        counts={"runs": int(m["n_runs"]), "configs": int(m["n_configs"]),
+                "zoo_runs": int(m.get("n_runs_zoo", 0)), "zoo_configs": int(m.get("n_configs_zoo", 0))},
         dataset={"doi": m["dataset_doi"], "license": m["dataset_license"]})

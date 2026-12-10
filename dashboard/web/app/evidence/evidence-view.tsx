@@ -24,6 +24,8 @@ export interface RunSummary {
   fpr: number | null;
   flow_fpr: number | null;
   det_rate: number | null;
+  source: "paper" | "zoo";
+  min_det: { cls: string; det: number } | null;
 }
 interface Assessment {
   verdict: Status;
@@ -34,16 +36,16 @@ interface Assessment {
 export interface EvidenceData {
   configs: RunSummary[];
   readiness: { items: { cross_key: string; available: boolean; assessment: Assessment | null }[] };
-  meta: { counts: { runs: number; configs: number } };
+  meta: { counts: { runs: number; configs: number; zoo_runs: number; zoo_configs: number } };
 }
 
 /** Filter chips of E-B: query key -> allowed values. */
 const FILTERS: Record<string, string[]> = {
   exp: ["E1", "E3", "E4", "E5", "E8", "E10"],
-  data: ["A", "B"],
+  data: ["A", "B", "C", "S1", "S2"],
   feat: ["F0", "Seq", "Offset", "F1", "F2", "F3", "Fsrc", "Fdst"],
   scen: ["P1", "P2pola", "P2flow", "P3a", "P3b"],
-  model: ["dt", "rf", "xgb", "majority"],
+  model: ["dt", "rf", "xgb", "majority", "cat", "ens", "lr", "svm", "mlp", "cnn1d", "cnn2d", "resnet", "tabnet", "dcnv2", "realmlp", "random"],
   target: ["9c", "bin"],
 };
 const FILTER_NAME: Record<string, [string, string]> = {
@@ -54,6 +56,11 @@ const FILTER_NAME: Record<string, [string, string]> = {
   model: ["Model", "Model"],
   target: ["Target", "Target"],
 };
+const SOURCES: [string, string, string][] = [
+  ["paper", "Paper", "Paper"],
+  ["zoo", "Model zoo", "Model zoo"],
+  ["all", "All", "Semua"],
+];
 const card = "rounded-card border border-line bg-panel p-4 shadow-(--shadow-card) md:p-5";
 const href = (k: string) => `/evidence/${encodeURIComponent(k)}`;
 
@@ -115,6 +122,22 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
       <WordReveal as="h1" text={title} />
 
       <section aria-label={t("Filters", "Filter")} className={`${card} flex flex-col gap-3`}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-24 text-[12.5px] font-semibold text-ink-3">{t("Source", "Sumber")}</span>
+          {SOURCES.map(([v, en, id]) => {
+            const on = (active.source ?? "paper") === v;
+            return (
+              <Link
+                key={v}
+                href={q("source", v === "paper" ? null : v)}
+                aria-current={on ? "true" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-ctl border px-3 text-[12.5px] no-underline md:min-h-8 ${on ? "border-ink bg-ink text-white" : "border-line text-ink-2"}`}
+              >
+                {t(en, id)}
+              </Link>
+            );
+          })}
+        </div>
         {Object.entries(FILTERS).map(([k, opts]) => (
           <div key={k} className="flex flex-wrap items-center gap-2">
             <span className="w-24 text-[12.5px] font-semibold text-ink-3">{FILTER_NAME[k][lang === "en" ? 0 : 1]}</span>
@@ -155,6 +178,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
                     {th("flow_macro_f1", t("Macro-F1 per flow", "Macro-F1 per flow"))}
                     {th("alarms", t("False alarms per 1,000 normal flows", "Alarm palsu per 1.000 flow normal"))}
                     {th("det_rate", t("Detection rate", "Tingkat deteksi"))}
+                    <th scope="col" className="py-1 pr-3 text-right font-semibold">{t("Lowest detection", "Deteksi terendah")}</th>
                     {th("runs", t("Runs", "Run"))}
                   </tr>
                 </thead>
@@ -175,6 +199,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
                       <td className="num py-2 pr-3 text-right">{fmt(r.flow_macro_f1, { digits: 4, lang })}</td>
                       <td className="num py-2 pr-3 text-right">{fmt(alarms(r), { digits: 2, lang })}</td>
                       <td className="num py-2 pr-3 text-right">{fmt(r.det_rate, { pct: true, digits: 2, lang })}</td>
+                      <td className="num py-2 pr-3 text-right" data-testid="min-det">{r.min_det ? `${r.min_det.cls} ${fmt(r.min_det.det, { pct: true, digits: 1, lang })}` : "–"}</td>
                       <td className="num py-2 text-right">{fmt(r.runs, { digits: 0, lang })}</td>
                     </tr>
                   ))}
@@ -196,6 +221,8 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
                     <dd className="num m-0 text-right">{fmt(alarms(r), { digits: 2, lang })}</dd>
                     <dt>{t("Detection rate", "Tingkat deteksi")}</dt>
                     <dd className="num m-0 text-right">{fmt(r.det_rate, { pct: true, digits: 2, lang })}</dd>
+                    <dt>{t("Lowest detection", "Deteksi terendah")}</dt>
+                    <dd className="num m-0 text-right" data-testid="min-det">{r.min_det ? `${r.min_det.cls} ${fmt(r.min_det.det, { pct: true, digits: 1, lang })}` : "–"}</dd>
                     <dt>{t("Runs", "Run")}</dt>
                     <dd className="num m-0 text-right">{fmt(r.runs, { digits: 0, lang })}</dd>
                   </dl>

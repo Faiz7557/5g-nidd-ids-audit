@@ -19,7 +19,8 @@ def test_health_ai_follows_key(client, settings_override):
 
 def test_meta(client):
     m = client.get("/meta").json()
-    assert m["counts"] == {"runs": 243, "configs": 79}
+    assert (m["counts"]["runs"], m["counts"]["configs"]) == (243, 79)
+    assert m["counts"]["zoo_runs"] > 1000 and m["counts"]["zoo_configs"] > 0
     assert len(m["classes"]) == 9 and m["dataset"]["license"] == "CC BY 4.0"
     assert m["rates"]["B"]["bs1"]["flows_per_hour"] > 0 and "A" not in m["rates"]
     assert m["thresholds_calibrated"] is False

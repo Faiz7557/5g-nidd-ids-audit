@@ -23,13 +23,23 @@ def _rows(sql: str, *a) -> list[dict]:
 def _summary(r: dict | None) -> dict | None:
     if r:
         r["exps"] = json.loads(r["exps"])
+        # kelas dengan deteksi terendah, Benign tidak dihitung
+        m = _row("select cls, det from run_summary_class where config_key=? and cls<>'Benign' and det is not null "
+                 "order by det, cls limit 1", r["config_key"])
+        r["min_det"] = m
     return r
 
 
 @router.get("/evidence/configs")
 def configs(exp: str | None = None, data: str | None = None, feat: str | None = None, scen: str | None = None,
-            model: str | None = None, target: str | None = None):
+            model: str | None = None, target: str | None = None, source: str = "paper"):
+    if source not in ("paper", "zoo", "all"):
+        raise HTTPException(422, detail={"code": "bad_source", "message": {
+            "id": "source harus paper, zoo, atau all.", "en": "source must be paper, zoo, or all."}})
     where, args = [], []
+    if source != "all":
+        where.append("source=?")
+        args.append(source)
     for col, v in (("data", data), ("feat", feat), ("scen", scen), ("model", model), ("target", target)):
         if v is not None:
             where.append(f"{col}=?")
