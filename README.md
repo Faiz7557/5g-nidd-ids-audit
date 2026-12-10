@@ -41,6 +41,7 @@
 | `data/5gnidd_resmi/raw/` | **Data yang digunakan**: paket zip resmi 5G-NIDD dari Etsin |
 | `dashboard/` | Prototype NIDD Gate: pipeline data (`pipeline/`), API FastAPI (`api/`), UI Next.js (`web/`), deploy (`deploy/`) |
 | `docs/prototype/` | PRD, TRD, App Flow, Design Brief, Backend Schema, Implementation Plan |
+| `docs/KNOWLEDGE_BASE.md` | Ringkasan teknis dan statistik seluruh proyek: data, temuan, hasil paper, vonis, model zoo, prototype, status |
 | `*.md` di root | Catatan riset: elaborasi topik, audit data resmi, audit model zoo |
 
 ## 4. Data

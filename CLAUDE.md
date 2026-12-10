@@ -29,6 +29,7 @@ Aturan dispatch, templat prompt, dan perintah verifikasi ada di `docs/prototype/
 | Folder | Isi |
 |---|---|
 | `docs/prototype/` | PRD, TRD, App Flow, Design Brief, Backend Schema, Implementation Plan |
+| `docs/KNOWLEDGE_BASE.md` | Ringkasan teknis dan statistik seluruh proyek: data, temuan, hasil paper, vonis, model zoo, prototype, status |
 | `dashboard/` | Kode prototype (dibuat mengikuti 06) |
 | `paper/` | Paper UAS (generator DOCX/PDF + hasil Kaggle) |
 | `notebook/` | Notebook eksperimen Kaggle (243 run) |
