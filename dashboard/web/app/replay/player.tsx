@@ -316,7 +316,7 @@ export function Player({ initial }: { initial?: string }) {
         <StatTile
           label={t("Alarms awaiting triage", "Alarm menunggu triase")}
           value={n(canTriage ? pending : snap.feed.length)}
-          meaning={canTriage ? t("Among the latest alarms", "Di antara alarm terbaru") : t("Triage is for operators and analysts", "Triase untuk operator dan analyst")}
+          meaning={canTriage ? t("Among the latest alarms", "Di antara alarm terbaru") : t("Triage is for operators and analysts", "Triase untuk operator dan analis")}
         />
       </section>
 
@@ -399,7 +399,7 @@ export function Player({ initial }: { initial?: string }) {
                 </p>
                 {dtNote && (
                   <p className="m-0 text-[12.5px] text-ink-3 sm:col-span-2">
-                    {t("The TTL effect was measured strongly on XGBoost.", "Efek TTL terukur kuat pada XGBoost.")}
+                    {t("The TTL effect is specific to XGBoost. Dropping TTL/hop catches more SYN Floods, but false alarms rise.", "Efek TTL ini khas XGBoost. Membuang TTL/hop menangkap lebih banyak SYN Flood, tetapi alarm palsu bertambah.")}
                   </p>
                 )}
               </div>

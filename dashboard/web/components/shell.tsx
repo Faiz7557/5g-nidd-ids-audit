@@ -195,7 +195,7 @@ function ShellInner({ children }: { children: ReactNode }) {
           </div>
         </nav>
         {more && (
-          <div className="gf-panel" style={{ position: "fixed" }} role="dialog" aria-label="Menu">
+          <div className="gf-panel" style={{ position: "fixed" }} role="dialog" aria-label={t("Menu", "Menu")}>
             <button type="button" className="gf-panel-x" aria-label={t("Close", "Tutup")} onClick={() => setMore(false)}>
               <X size={18} aria-hidden="true" />
             </button>
@@ -228,8 +228,8 @@ function ShellInner({ children }: { children: ReactNode }) {
       <footer className="gf-foot">
         <p>
           {t(
-            "Data: 5G-NIDD (Samarakoon et al., 2022), CC BY 4.0 · Results: final Kaggle runs, 243 runs · UAS Network Management prototype, Universitas Airlangga",
-            "Data: 5G-NIDD (Samarakoon dkk., 2022), CC BY 4.0 · Hasil: run Kaggle final, 243 run · Prototype UAS Manajemen Jaringan, Universitas Airlangga",
+            "Data: 5G-NIDD (Samarakoon et al., 2022), CC BY 4.0 · Results: 243 Kaggle runs · UAS Network Management prototype, Universitas Airlangga",
+            "Data: 5G-NIDD (Samarakoon dkk., 2022), CC BY 4.0 · Hasil: 243 run Kaggle · Prototipe UAS Manajemen Jaringan, Universitas Airlangga",
           )}{" "}
           · <a href={REPO_URL}>GitHub</a>
         </p>

@@ -2,7 +2,7 @@
 
 VERDICT = {
     "ready": {"id": "Siap", "en": "Ready"},
-    "validate": {"id": "Perlu validasi", "en": "Needs validation"},
+    "validate": {"id": "Validasi dulu", "en": "Validate first"},
     "not_ready": {"id": "Tidak siap", "en": "Not ready"},
 }
 CLASS_LABEL = {

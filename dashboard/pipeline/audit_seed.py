@@ -60,7 +60,7 @@ _FIND = [
      ("Seq dan Offset dibuang dari semua fitur utama.", "Seq and Offset are removed from every main feature set."),
      ("Akurasi pohon keputusan, hanya Seq dan Offset", "Decision tree accuracy, Seq and Offset only"), "pct", "G1",
      KG + "summary_E1.csv"),
-    ("F2", ("281.529 record Benign di BS1 adalah salinan serangan BS2", "281,529 Benign records in BS1 are copies of BS2 attacks"),
+    ("F2", ("281.529 record Benign di BS1 adalah salinan paket UDP Flood BS2", "281,529 Benign records in BS1 are packet copies of BS2 UDP Flood"),
      ("Waktu mulai, IP, port sumber, dan IP-ID sama, urut 100%. Bisa jadi pelabelan per titik perekaman memang keputusan desain pembuat dataset.",
       "Start time, IP, source port, and IP-ID match, in order, for 100%. Labelling per capture point may also be a design choice by the dataset authors."),
      ("Akurasi data asli dibatasi 76,85%. Model yang tepat justru kena konflik label.",
@@ -167,16 +167,16 @@ _SHEET = [
     ("distribution", "Data mentah tidak dibagikan di repositori ini. Prototipe memakai hasil agregat dan sampel termasking.",
      "Raw data is not shared in this repository. The prototype uses aggregated results and masked samples."),
     ("limitations",
-     "1. Dua base station saja. BS lain sekaligus berarti sesi, hari rekam, perangkat penyerang, dan titik perekaman yang berbeda, jadi hasil belum berlaku untuk jaringan operator.\n"
+     "1. Dua base station saja. BS lain sekaligus berarti sesi, hari rekam, perangkat penyerang, dan titik perekaman yang berbeda. Hasil belum berlaku untuk jaringan operator.\n"
      "2. Mekanisme salinan dan selisih TTL 63 dan 64 belum dapat dipastikan tanpa PCAP atau keterangan pembuat dataset.\n"
      "3. Sampel efektif kecil: ICMP Flood hanya dua flow, dan 57% Benign tiap BS berasal dari satu aliran UDP.\n"
      "4. Tuning disederhanakan: dipilih sekali pada seed 0, Random Forest 100 pohon, XGBoost 8 dari 36 kombinasi.\n"
-     "5. Suara terbanyak per flow baru tersedia setelah flow berakhir, dan data hanya berisi DoS dan port scan, tanpa serangan ke pensinyalan atau inti 5G.",
-     "1. Two base stations only. A different BS also means a different session, recording day, attacker device, and capture point, so results do not yet apply to operator networks.\n"
+     "5. Suara terbanyak per flow baru ada setelah flow berakhir. Data hanya berisi DoS dan port scan, tanpa serangan ke pensinyalan atau inti 5G.",
+     "1. Two base stations only. A different BS also means a different session, recording day, attacker device, and capture point. Results do not yet apply to operator networks.\n"
      "2. The copy mechanism and the TTL 63 versus 64 gap cannot be confirmed without the PCAP or the dataset authors' notes.\n"
      "3. Small effective sample: ICMP Flood has only two flows, and 57% of Benign in each BS comes from one UDP stream.\n"
      "4. Simplified tuning: chosen once on seed 0, Random Forest limited to 100 trees, XGBoost 8 of 36 combinations.\n"
-     "5. The per-flow majority vote is available only after a flow ends, and the data holds only DoS and port scans, with no attacks on signalling or the 5G core."),
+     "5. The per-flow majority vote exists only after a flow ends. The data holds only DoS and port scans, with no attacks on signalling or the 5G core."),
 ]
 
 

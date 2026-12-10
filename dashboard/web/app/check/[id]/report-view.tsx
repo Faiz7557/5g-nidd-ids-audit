@@ -165,9 +165,9 @@ export function ReportView({ id }: { id: string }) {
             <section aria-label={t("Metrics", "Metrik")} className="flex flex-col gap-3">
               <h2 className="m-0 text-lg font-semibold">{t("Metrics", "Metrik")}</h2>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                <StatTile label="Macro-F1" value={fmt(r.metrics.macro_f1, { lang })} meaning={t("Average over the classes in your file", "Rata-rata atas kelas di file Anda")} />
-                <StatTile label="FPR" value={fmt(r.metrics.fpr, { pct: true, lang })} meaning={t("Benign rows that raised an alarm", "Baris Benign yang memicu alarm")} />
-                <StatTile label={t("Macro-F1 per flow", "Macro-F1 per flow")} value={fmt(r.metrics.flow_macro_f1, { lang })} meaning={t("Scored per flow, not per row", "Dinilai per flow, bukan per baris")} />
+                <StatTile label={t("Average score", "Skor rata-rata")} value={fmt(r.metrics.macro_f1, { lang })} meaning={t("Average over the classes in your file", "Rata-rata atas kelas di file Anda")} />
+                <StatTile label={t("False alarm rate", "Tingkat alarm palsu")} value={fmt(r.metrics.fpr, { pct: true, lang })} meaning={t("Benign rows that raised an alarm", "Baris Benign yang memicu alarm")} />
+                <StatTile label={t("Score per flow", "Skor per flow")} value={fmt(r.metrics.flow_macro_f1, { lang })} meaning={t("Scored per flow, not per row", "Dinilai per flow, bukan per baris")} />
               </div>
             </section>
           )}

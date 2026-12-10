@@ -383,13 +383,13 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
           {/* R-I */}
           <ShowMath>
             <dl className="num m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
-              <dt>macro-F1 lab</dt>
+              <dt>{t("macro-F1 lab", "macro-F1 lab")}</dt>
               <dd className="m-0">{k.lab_macro_f1 == null ? "–" : fmt(k.lab_macro_f1, { digits: 4, lang })}</dd>
               <dt>macro-F1 {t("other BS", "BS lain")}</dt>
               <dd className="m-0">{fmt(a.raw.cross.macro_f1, { digits: 4, lang })}</dd>
-              <dt>flow macro-F1</dt>
+              <dt>{t("flow macro-F1", "flow macro-F1")}</dt>
               <dd className="m-0">{fmt(a.raw.cross.flow_macro_f1, { digits: 4, lang })}</dd>
-              <dt>FPR / flow FPR</dt>
+              <dt>{t("FPR / flow FPR", "FPR / flow FPR")}</dt>
               <dd className="m-0">
                 {fmt(a.raw.cross.fpr, { digits: 6, lang })} / {fmt(a.raw.cross.flow_fpr, { digits: 6, lang })}
               </dd>

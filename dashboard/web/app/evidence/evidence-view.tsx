@@ -77,7 +77,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
   const title = data
     ? t(
         `${n} runs, ${c} configurations. The top lab score does not guarantee the top score at a new site.`,
-        `${n} run, ${c} konfigurasi. Skor tertinggi di lab tidak menjamin skor tertinggi di lokasi baru.`,
+        `${n} run, ${c} konfigurasi. Skor tertinggi di lab tidak menjamin skor tertinggi di BS baru.`,
       )
     : t("Evidence behind every number.", "Bukti di balik setiap angka.");
   if (!data)
@@ -213,7 +213,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
                     {r.config_key}
                   </Link>
                   <dl className="m-0 mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] text-ink-2">
-                    <dt>Macro-F1</dt>
+                    <dt>{t("Macro-F1", "Macro-F1")}</dt>
                     <dd className="num m-0 text-right">{pm(r)}</dd>
                     <dt>{t("Per flow", "Per flow")}</dt>
                     <dd className="num m-0 text-right">{fmt(r.flow_macro_f1, { digits: 4, lang })}</dd>

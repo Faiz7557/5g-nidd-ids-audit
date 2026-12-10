@@ -66,9 +66,9 @@ export function RunView({ data, runKey, row }: { data: RunData | null; runKey: s
         </p>
       </div>
 
-      <section aria-label="KPI" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={t("KPI", "KPI")} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatTile
-          label="Macro-F1"
+          label={t("Macro-F1", "Macro-F1")}
           value={f4(summary.macro_f1)}
           meaning={`± ${f4(summary.macro_f1_std)} · ${fmt(summary.runs, { digits: 0, lang })} ${t("runs", "run")}`}
         />
@@ -111,7 +111,7 @@ export function RunView({ data, runKey, row }: { data: RunData | null; runKey: s
               <tr className="text-[12.5px] text-ink-3">
                 <th scope="col" className="py-1 pr-3 font-semibold">{t("Class", "Kelas")}</th>
                 <th scope="col" className="py-1 pr-3 text-right font-semibold">{t("Rows", "Baris")}</th>
-                <th scope="col" className="py-1 pr-3 text-right font-semibold">Recall</th>
+                <th scope="col" className="py-1 pr-3 text-right font-semibold">{t("Recall", "Recall")}</th>
                 <th scope="col" className="py-1 pr-3 text-right font-semibold">{t("Precision", "Presisi")}</th>
                 <th scope="col" className="py-1 pr-3 text-right font-semibold">{t("Recall per flow", "Recall per flow")}</th>
               </tr>
@@ -138,7 +138,7 @@ export function RunView({ data, runKey, row }: { data: RunData | null; runKey: s
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="text-[12.5px] text-ink-3">
-                  <th scope="col" className="py-1 pr-3 font-semibold">State</th>
+                  <th scope="col" className="py-1 pr-3 font-semibold">{t("State", "State")}</th>
                   <th scope="col" className="py-1 pr-3 text-right font-semibold">sTtl</th>
                   <th scope="col" className="py-1 pr-3 font-semibold">{t("Predicted as", "Ditebak sebagai")}</th>
                   <th scope="col" className="py-1 text-right font-semibold">{t("Rows", "Baris")}</th>
