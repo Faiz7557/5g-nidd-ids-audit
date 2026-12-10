@@ -44,3 +44,7 @@ out_zoo/
 
 # Unduhan output Kaggle anggota tim (zip berisi model, > 1 GB)
 Result/
+
+# Memuat username Kaggle anggota tim; jangan di-commit (repo publik)
+HANDOFF_model_zoo_GPU.md
+BRIEF_model_zoo_GPU.md
