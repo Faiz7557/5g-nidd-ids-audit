@@ -10,6 +10,7 @@ import { gateLabel } from "@/lib/names";
 import { AttackBar } from "@/components/attack-bar";
 import { GateRow } from "@/components/gate-row";
 import { SegmentedControl, type SegOption } from "@/components/segmented-control";
+import { SidebarControls } from "@/components/sidebar-context";
 import { ShowMath } from "@/components/show-math";
 import { Skeleton } from "@/components/skeleton";
 import { SourceTag } from "@/components/source-tag";
@@ -185,46 +186,79 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
   };
   const ctl = "inline-flex min-h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold md:min-h-8";
   const dataA = cur.data === "A";
+  const summary = `${MODELS[cur.model]} · ${featLabel(cur.feat)} · ${dataA ? t("Original", "Asli") : t("Clean", "Bersih")} · ${dir(cur.train_bs)}`;
 
   return (
     <div className="flex flex-col gap-6" data-hydrated={hydrated || undefined}>
-      <WordReveal as="h1" text={title} />
-
-      {/* R-A */}
-      <section data-tour="config" aria-label={t("Configuration", "Konfigurasi")} className="flex flex-wrap items-start gap-x-6 gap-y-3">
-        {(
-          [
-            [t("Model", "Model"), "model", opts("model", [["dt", MODELS.dt], ["rf", MODELS.rf], ["xgb", MODELS.xgb]])],
+      <SidebarControls title={t("IDS Configuration", "Konfigurasi IDS")} summary={summary}>
+        <div data-tour="config" aria-label={t("Configuration", "Konfigurasi")} className="flex flex-col gap-3">
+          {(
             [
-              t("Features", "Fitur"),
-              "feat",
-              opts("feat", (["F1", "F2", "F3", "Fsrc", "Fdst"] as const).map((f) => [f, featLabel(f)] as [Cfg["feat"], string])),
-            ],
-            [t("Data", "Data"), "data", opts("data", [["A", t("Original", "Asli")], ["B", t("Clean", "Bersih")]])],
-            [
-              t("Direction", "Arah"),
-              "train_bs",
-              opts("train_bs", [
-                [1, t("Train BS1, test BS2", "Latih BS1, uji BS2")],
-                [2, t("Train BS2, test BS1", "Latih BS2, uji BS1")],
-              ]),
-            ],
-            [t("Target", "Target"), "target", opts("target", [["9c", t("9 types", "9 jenis")], ["bin", t("attack or not", "serangan atau bukan")]])],
-          ] as const
-        ).map(([label, key, options]) => (
-          <div key={key} className="flex max-w-full flex-col gap-1">
-            <span className="text-[12.5px] font-medium text-ink-3">{label}</span>
-            <div className="max-w-full overflow-x-auto">
+              [t("Model", "Model"), "model", "stack", 2, opts("model", [["dt", MODELS.dt], ["rf", MODELS.rf], ["xgb", MODELS.xgb]])],
+              [
+                t("Features", "Fitur"),
+                "feat",
+                "stack",
+                2,
+                opts("feat", (["F1", "F2", "F3", "Fsrc", "Fdst"] as const).map((f) => [f, featLabel(f)] as [Cfg["feat"], string])),
+              ],
+              [t("Data", "Data"), "data", "grid", 2, opts("data", [["A", t("Original", "Asli")], ["B", t("Clean", "Bersih")]])],
+              [
+                t("Direction", "Arah"),
+                "train_bs",
+                "stack",
+                2,
+                opts("train_bs", [
+                  [1, t("Train BS1, test BS2", "Latih BS1, uji BS2")],
+                  [2, t("Train BS2, test BS1", "Latih BS2, uji BS1")],
+                ]),
+              ],
+              [t("Target", "Target"), "target", "stack", 2, opts("target", [["9c", t("9 types", "9 jenis")], ["bin", t("attack or not", "serangan atau bukan")]])],
+            ] as const
+          ).map(([label, key, variant, cols, options]) => (
+            <div key={key} className="flex flex-col gap-1">
+              <span className="text-[11.5px] font-medium text-ink-3">{label}</span>
               <SegmentedControl
                 label={label}
+                variant={variant}
+                columns={cols}
                 options={options as SegOption<string>[]}
                 value={String(cur[key])}
                 onChange={(v) => go({ [key]: key === "train_bs" ? Number(v) : v } as Partial<Cfg>)}
               />
             </div>
+          ))}
+        </div>
+
+        <div data-tour="budget" className="flex flex-col gap-1.5 border-t border-line pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="noc-budget-slider" className="text-[11.5px] font-medium text-ink-3">
+              {t("False alarm budget", "Anggaran alarm NOC")}
+            </label>
+            <span className="num rounded bg-panel px-1.5 py-0.5 text-[11.5px] font-semibold text-ink border border-line">
+              {b}/{t("h", "jam")}
+            </span>
           </div>
-        ))}
-      </section>
+          <input
+            id="noc-budget-slider"
+            type="range"
+            min={1}
+            max={100}
+            value={b}
+            disabled={dataA}
+            onChange={(e) => setB(Number(e.target.value))}
+            aria-label={t("False alarms per hour the NOC can handle", "Alarm palsu per jam yang sanggup ditangani NOC")}
+            className="h-[44px] w-full accent-signal disabled:opacity-50 lg:h-7"
+          />
+          <p className="m-0 text-[11.5px] leading-snug text-ink-3">
+            {dataA
+              ? t("Original data has no honest false alarm count, so the budget is off.", "Data asli tidak punya hitungan alarm palsu yang jujur, jadi anggaran dinonaktifkan.")
+              : t("The limits of 1 and 100 are illustrative only.", "Batas 1 dan 100 hanya ilustrasi.")}
+          </p>
+        </div>
+      </SidebarControls>
+
+      <WordReveal as="h1" text={title} />
 
       {!a || !k ? (
         <section className="flex flex-col gap-2 rounded-card border border-line border-l-4 border-l-na bg-panel p-5 shadow-(--shadow-card)">
@@ -275,7 +309,7 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
               label={t("Score", "Skor")}
               value={`${k.lab_macro_f1 == null ? "–" : fmt(k.lab_macro_f1, { digits: 4, lang })} → ${fmt(k.cross_macro_f1, { digits: 4, lang })}`}
               meaning={t("score in the lab → at the new BS", "skor di lab → di BS baru")}
-              href="/illusion#site"
+              href="/#site"
             />
             <StatTile
               label={t("Gates", "Gate")}
@@ -331,34 +365,6 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
               </p>
             </section>
           </div>
-
-          {/* R-F */}
-          <section data-tour="budget" className="flex flex-col gap-2 rounded-card border border-line bg-panel p-4 shadow-(--shadow-card) md:p-5">
-            <h2 className="m-0 text-lg font-semibold">{t("False alarm budget", "Anggaran alarm")}</h2>
-            <label className="flex flex-col gap-2">
-              <span className="text-ink-2">
-                {t(
-                  `Your NOC team can handle ${b} false alarms per hour.`,
-                  `Tim NOC Anda sanggup menangani ${b} alarm palsu per jam.`,
-                )}
-              </span>
-              <input
-                type="range"
-                min={1}
-                max={100}
-                value={b}
-                disabled={dataA}
-                onChange={(e) => setB(Number(e.target.value))}
-                aria-label={t("False alarms per hour the NOC can handle", "Alarm palsu per jam yang sanggup ditangani NOC")}
-                className="h-[44px] w-full accent-signal disabled:opacity-50"
-              />
-            </label>
-            <p className="m-0 text-[12.5px] text-ink-3">
-              {dataA
-                ? t("Original data has no honest false alarm count, so the budget is off.", "Data asli tidak punya hitungan alarm palsu yang jujur, jadi anggaran dinonaktifkan.")
-                : t("The limits of 1 and 100 are illustrative only.", "Batas 1 dan 100 hanya ilustrasi.")}
-            </p>
-          </section>
 
           {/* R-H */}
           <Signoff configKey={a.cross_key} budget={b} />

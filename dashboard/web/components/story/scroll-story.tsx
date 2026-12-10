@@ -24,14 +24,10 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
- *
- * Scenes: 1 pixel icons turn into the headline, finding cards rise; 2 cards scatter, second headline;
- * 3 cards fan out; 4 chip grows into a sky, dive into the base station; 5 black, the two-sided TTL
- * sentence with stickers; 6 black, verdict and recommendation notes fly up.
  */
 import * as React from "react";
 import Link from "next/link";
-import { BadgeCheck, BellRing, BookOpen, EyeOff, RadioTower, ShieldAlert, Tags, Timer, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BellRing, BookOpen, ChevronDown, EyeOff, RadioTower, ShieldAlert, Tags, Timer, type LucideIcon } from "lucide-react";
 import { Pill } from "@/components/pill";
 import { STATUS_META } from "@/components/status-chip";
 import type { Lang } from "@/lib/format";
@@ -43,7 +39,6 @@ import type { Link as Lnk, Part, StoryModel, Tok } from "./story-data";
 
 type Cache = Record<string, string>;
 
-/* pile (hero): x in card widths from the centre, y as a fraction of the screen (card centre), rotation */
 const PILE = [
   [-1.62, 0.99, -22], [-0.82, 0.93, -12], [0.0, 0.885, 6], [0.62, 0.955, 9],
   [1.3, 0.925, 18], [1.06, 1.0, 24], [0.3, 1.75, 0], [-0.3, 1.75, 0],
@@ -59,6 +54,15 @@ const SCATTER_NARROW = [
 const FAN_SLOT = [1, -1, -2, 3, -3, 2, 0, 4];
 
 const CARD_ICON: Record<string, LucideIcon> = { BookOpen, EyeOff, Tags, BadgeCheck, RadioTower, Timer, ShieldAlert, BellRing };
+
+const CHAPTERS = [
+  { id: "reported", en: "99% illusion", idLabel: "Ilusi 99%" },
+  { id: "leak", en: "Position leak", idLabel: "Bocoran posisi" },
+  { id: "clean", en: "Clean labels", idLabel: "Label bersih" },
+  { id: "site", en: "Other base station", idLabel: "BS lain" },
+  { id: "ttl", en: "TTL shortcut", idLabel: "Jalan pintas TTL" },
+  { id: "verdicts", en: "Verdict & next", idLabel: "Vonis & lanjut" },
+] as const;
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -78,23 +82,24 @@ const rnd = (i: number) => {
   return x - Math.floor(x);
 };
 
-const SCHEDULE = { pop0: 1300, popStep: 85, morph0: 2600, morphStep: 370, lead: 8 };
+// Snappy ~2.8s intro so landing feels alive without making presenters wait.
+const SCHEDULE = { pop0: 420, popStep: 36, morph0: 950, morphStep: 110, lead: 6 };
 function schedule(chars: string[]) {
   const S = SCHEDULE;
   const nonSpace = chars.map((c, i) => (c === " " ? -1 : i)).filter((i) => i >= 0);
   const popAt: number[] = [], morphAt: number[] = [];
   nonSpace.forEach((ci, k) => {
     morphAt[ci] = S.morph0 + k * S.morphStep;
-    popAt[ci] = k < S.lead ? S.pop0 + k * S.popStep : morphAt[ci] - S.lead * S.morphStep + 400;
+    popAt[ci] = k < S.lead ? S.pop0 + k * S.popStep : morphAt[ci] - S.lead * S.morphStep + 220;
   });
   chars.forEach((c, i) => {
     if (c === " ") {
       const prev = nonSpace.filter((j) => j < i).pop();
-      popAt[i] = prev !== undefined ? morphAt[prev] + 60 : 0;
+      popAt[i] = prev !== undefined ? morphAt[prev] + 40 : 0;
       morphAt[i] = popAt[i];
     }
   });
-  return { popAt, morphAt, introEnd: Math.max(0, ...morphAt) + 500 };
+  return { popAt, morphAt, introEnd: Math.max(0, ...morphAt) + 350 };
 }
 function fanSlot(start: number, off: number) {
   return ((((start - off + 4) % 8) + 8) % 8) - 4;
@@ -141,6 +146,10 @@ const Parts = ({ parts }: { parts: Part[] }) => (
 
 export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang }) {
   const rootRef = React.useRef(null as HTMLDivElement | null);
+  const [chapter, setChapter] = React.useState(0);
+  const [darkRail, setDarkRail] = React.useState(false);
+  const chapterRef = React.useRef(0);
+  const darkRailRef = React.useRef(false);
   const chars = React.useMemo(() => Array.from(M.headline), [M.headline]);
   const ST = React.useMemo(() => ({ ready: STATUS_META.ready, validate: STATUS_META.validate, not_ready: STATUS_META.not_ready }), []);
 
@@ -156,6 +165,8 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
     const trackB = q(".ns-trackB"), trackC = q(".ns-trackC"), stageB = q(".ns-stageB");
     const cards = qa(".ns-card");
     const h1 = q(".ns-h1");
+    const heroSub = q(".ns-herosub");
+    const scrollCue = q(".ns-scrollcue");
     const slots = qa(".ns-slot");
     const plane = q(".ns-plane");
     const h2 = q(".ns-h2wrap");
@@ -173,7 +184,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
     const subs = q(".ns-subs");
     const notesHead = q(".ns-nhead"), notesHead2 = q(".ns-nhead2");
     const notes = qa(".ns-note");
-    const top = parseFloat(getComputedStyle(stageA).top) || 0; // sticky offset (app header)
+    const top = parseFloat(getComputedStyle(stageA).top) || 0;
 
     /* ---- layout metrics */
     let W = 0, H = 0, cw = 0, ch = 0, nw = 240, narrow = false;
@@ -195,24 +206,25 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       line.style.transform = prev;
       startX = W * 0.06;
       distB = Math.max(1, lineW + startX - W * 0.94);
-      trackB.style.height = Math.round(H + distB * 1.1) + "px";
+      trackB.style.height = Math.round(H + distB * 1.45) + "px";
     };
-    let subsBottom = 0;
+    let subsBottom = 0, h2InitTop = 120;
     const measure = () => {
       const sr = stageA.getBoundingClientRect();
-      subsBottom = subs.getBoundingClientRect().bottom - sr.top - (parseFloat(h2.style.marginTop) || 0);
+      const lift = parseFloat(h2.style.marginTop) || 0;
+      subsBottom = subs.getBoundingClientRect().bottom - sr.top - lift;
+      h2InitTop = h2.getBoundingClientRect().top - sr.top - lift;
       W = stageA.clientWidth;
       H = stageA.clientHeight;
       narrow = W < 700;
-      cw = narrow ? Math.min(W * 0.3, H * 0.2) : Math.min(W * 0.17, H * 0.3, 290);
+      cw = narrow ? Math.min(W * 0.28, H * 0.19) : Math.min(W * 0.16, H * 0.28, 270);
       ch = cw * (4 / 3);
       root.style.setProperty("--ns-cw", (cw * 1.15).toFixed(1) + "px");
-      nw = narrow ? Math.min(W * 0.46, H * 0.27) : Math.min(W * 0.22, H * 0.38, 330);
+      nw = narrow ? Math.min(W * 0.42, H * 0.23, 184) : Math.min(W * 0.21, H * 0.29, 268);
       root.style.setProperty("--ns-nw", nw.toFixed(1) + "px");
       measureLine();
       computeScatter();
     };
-    /* where each card lands when the cards fly apart, nudged clear of the second headline block */
     const scat: number[][] = [];
     const computeScatter = () => {
       const SC = narrow ? SCATTER_NARROW : SCATTER_WIDE;
@@ -228,9 +240,9 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       };
       qa(".ns-h2 .ns-l > span").forEach((e) => add(e.getBoundingClientRect()));
       add(subs.getBoundingClientRect());
-      const pad = 18;
+      const pad = 20;
       T.l -= pad; T.r += pad; T.t -= pad; T.b += pad;
-      const navB = 12;
+      const navB = 14;
       const sc = 1 / 1.08, cwm = cw * 1.15 * sc, chm = ch * 1.15 * sc;
       SC.forEach((p, i) => {
         let x = p[0] * W, y = p[1] * H;
@@ -271,17 +283,17 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
     const { popAt, morphAt, introEnd } = schedule(chars);
     const POP0 = SCHEDULE.pop0;
 
-    /* ---- eased scroll (progress is measured from the sticky offset, not the viewport top) */
+    /* ---- eased scroll */
     let sA = 0, sB = 0, sC = 0, first = true;
     const prog = (track: HTMLElement, units: number) => {
       const r = track.getBoundingClientRect();
       const span = Math.max(1, r.height - H);
       return clamp(-(r.top - top) / span) * units;
     };
-    const UA = 6.2, UC = 3.0;
-    const POS_W = [[0.29, 0.57, -3], [0.71, 0.55, 3.5], [0.5, 0.74, 1.5], [0.27, 0.62, -2.5], [0.5, 0.66, 1.5], [0.73, 0.6, 2.5]];
-    const POS_N = [[0.27, 0.42, -3], [0.73, 0.58, 3], [0.3, 0.82, 2], [0.27, 0.46, -2.5], [0.73, 0.56, 2.5], [0.4, 0.8, 1.5]];
-    const AT = [0.08, 0.3, 0.52, 1.6, 1.8, 2.0];
+    const UA = 7.4, UC = 4.2;
+    const POS_W = [[0.23, 0.61, -2.5], [0.50, 0.63, 1.2], [0.77, 0.60, 2.5], [0.23, 0.66, -2.2], [0.50, 0.68, 1], [0.77, 0.65, 2.2]];
+    const POS_N = [[0.26, 0.48, -2.5], [0.74, 0.51, 2.5], [0.50, 0.74, 1], [0.26, 0.50, -2], [0.74, 0.53, 2], [0.50, 0.75, 1]];
+    const AT = [0.08, 0.28, 0.48, 2.45, 2.65, 2.85];
 
     let t0 = performance.now();
     let raf = 0, running = true, last = t0;
@@ -291,7 +303,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       const dt = Math.min(64, now - last);
       last = now;
       const t = intro ? now - t0 : 1e9;
-      const k = reduce || first ? 1 : 1 - Math.pow(1 - 0.13, dt / 16.7);
+      const k = reduce || first ? 1 : 1 - Math.pow(1 - 0.14, dt / 16.7);
       first = false;
       const ta = prog(trackA, UA), tb = prog(trackB, 1), tc = prog(trackC, UC);
       sA += (ta - sA) * k;
@@ -306,10 +318,10 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       if (t < introEnd + 100 || slotState.some((s) => s < 2)) {
         chars.forEach((c, i) => {
           const s = t >= morphAt[i] ? 2 : t >= popAt[i] ? 1 : 0;
-          setSlot(i, c === " " ? (s >= 1 ? 2 : 0) : s, i === 0 && s === 1 && t < POP0 + 200);
+          setSlot(i, c === " " ? (s >= 1 ? 2 : 0) : s, i === 0 && s === 1 && t < POP0 + 180);
         });
       }
-      const pt = (t - 300) / 1000;
+      const pt = (t - 120) / 600;
       if (intro && pt > 0 && pt < 1) {
         const fs = parseFloat(getComputedStyle(h1).fontSize);
         const sr0 = stageA.getBoundingClientRect(), s0 = slots[0].getBoundingClientRect();
@@ -329,27 +341,39 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
         put(plane, "opacity", "1");
       } else put(plane, "opacity", "0");
 
-      /* hero headline lifts away */
+      /* hero headline + subtitle + cue lift away cleanly */
       const out = Math.min(u, 0.9);
+      const heroOp = (1 - smooth(0.14, 0.42, u)).toFixed(3);
       put(h1, "transform", "translate3d(0," + (-out * H * 0.95).toFixed(1) + "px,0)");
-      put(h1, "opacity", (1 - smooth(0.12, 0.36, u)).toFixed(3));
-      h2.classList.toggle("ns-on", u > 0.5 && u < 6.0);
-      layerA.classList.toggle("ns-show", u > 0.5 && u < 2.0);
-      layerB.classList.toggle("ns-show", u >= 2.0 && u < 3.6);
+      put(h1, "opacity", heroOp);
+      if (heroSub) {
+        const subShow = intro ? smooth(introEnd - 450, introEnd, t) : 1;
+        put(heroSub, "transform", "translate3d(-50%," + (-out * H * 0.85).toFixed(1) + "px,0)");
+        put(heroSub, "opacity", (subShow * (1 - smooth(0.12, 0.38, u))).toFixed(3));
+      }
+      if (scrollCue) {
+        const cueShow = intro ? smooth(introEnd - 300, introEnd + 150, t) : 1;
+        put(scrollCue, "opacity", (cueShow * (1 - smooth(0.04, 0.22, u))).toFixed(3));
+      }
+
+      h2.classList.toggle("ns-on", u > 0.6 && u < 7.1);
+      layerA.classList.toggle("ns-show", u > 0.65 && u < 2.35);
+      layerB.classList.toggle("ns-show", u >= 2.35 && u < 4.1);
 
       /* cards: pile, scatter, fan (turning) */
-      const e1 = ease(smooth(0.04, 0.95, u));
-      const e2 = smooth(1.3, 2.05, u);
-      const off = smooth(2.05, 3.45, u) * 3;
+      const e1 = ease(smooth(0.06, 1.0, u));
+      const e2 = smooth(1.65, 2.45, u);
+      const off = smooth(2.45, 3.95, u) * 3;
       const R = narrow ? Math.max(W * 0.8, (cw * 1.15 * 1.12) / 0.36) : Math.max(W * 0.64, cw * 3.8);
       const dA = (cw * 1.15 * 1.08) / R;
-      const rise = H * (narrow ? 0.12 : 0.17) * e2;
+      const maxRise = Math.max(0, h2InitTop - 20);
+      const rise = Math.min(maxRise, H * (narrow ? 0.1 : 0.14) * e2);
       put(h2, "margin-top", (-rise).toFixed(1) + "px");
-      const arcTop = Math.max(H * (narrow ? 0.6 : 0.57) + ch * 0.5, subsBottom - H * (narrow ? 0.12 : 0.17) + 22 + ch * 0.575);
+      const arcTop = Math.max(H * (narrow ? 0.6 : 0.58) + ch * 0.5, subsBottom - rise + 22 + ch * 0.575);
       const cwm = cw * 1.15, chm = ch * 1.15;
       cards.forEach((el, i) => {
         const st = PILE[i];
-        const it = intro ? easeBack((t - (520 + i * 75)) / 760) : 1;
+        const it = intro ? easeBack((t - (340 + i * 55)) / 620) : 1;
         const px = W / 2 + st[0] * cw, py = st[1] * H + (1 - it) * H * 0.55, pr = st[2], ps = 1 / 1.15;
         const sc = scat[i];
         let x = mix(px, sc[0], e1), y = mix(py, sc[1], e1), r = mix(pr, sc[2], e1), s = mix(ps, 1 / 1.08, e1);
@@ -364,8 +388,8 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
         put(el, "transform", "translate3d(" + (x - cwm / 2).toFixed(1) + "px," + (y - chm / 2).toFixed(1) + "px,0) rotate(" + r.toFixed(2) + "deg) scale(" + s.toFixed(4) + ")");
       });
 
-      /* chip grows into the sky panel, then the dive into the base station */
-      const e3 = ease(smooth(3.45, 4.15, u));
+      /* chip grows into sky panel, generous reading window, then dive into base station */
+      const e3 = ease(smooth(4.1, 4.75, u));
       if (e3 > 0.0005) {
         const sr = stageA.getBoundingClientRect();
         const cr = chip.getBoundingClientRect();
@@ -381,20 +405,20 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
 
         const A = 715 / 986;
         const SX = 0.108, SY = 0.065, SW = 0.845, SH = 0.462;
-        const e4 = smooth(5.2, 5.95, u);
-        const dh0 = PH * mix(0.8, 0.6, e3);
+        const e4 = smooth(6.15, 7.05, u);
+        const dh0 = PH * mix(0.76, 0.58, e3);
         const dw0 = dh0 * A;
         const dw1 = Math.max((W * 1.12) / SW, ((H * 1.12) / SH) * A);
         const dw = dw0 * Math.pow(dw1 / dw0, e4), dh = dw / A;
         const ax = mix(0.5, SX + SW / 2, e4), ay = mix(0.5, SY + SH / 2, e4);
-        const sway = reduce ? 0 : Math.sin(now / 1400) * 3;
-        const ry = (mix(-14, 14, smooth(3.9, 5.2, u)) + sway) * (1 - e4) * e3;
+        const sway = reduce ? 0 : Math.sin(now / 1400) * 2.5;
+        const ry = (mix(-12, 12, smooth(4.5, 6.1, u)) + sway) * (1 - e4) * e3;
         put(dev, "width", dw.toFixed(1) + "px");
         put(dev, "height", dh.toFixed(1) + "px");
         put(dev, "transform", "translate3d(" + (PW / 2 - ax * dw).toFixed(1) + "px," + (PH / 2 - ay * dh).toFixed(1) + "px,0) rotateY(" + ry.toFixed(2) + "deg)");
         put(devScreen, "opacity", smooth(0.25, 0.8, e4).toFixed(3));
-        skyText.classList.toggle("ns-on", u > 4.15 && u < 5.3);
-        put(blackout, "opacity", smooth(5.78, 6.0, u).toFixed(3));
+        skyText.classList.toggle("ns-on", u > 4.65 && u < 6.25);
+        put(blackout, "opacity", smooth(6.95, 7.25, u).toFixed(3));
       } else {
         put(panel, "opacity", "0");
         chip.classList.remove("ns-gone");
@@ -402,42 +426,55 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
         put(blackout, "opacity", "0");
       }
 
-      /* black scene: the sentence slides left; letters tumble into place as they arrive */
+      /* black scene: the sentence slides left comfortably */
       const tx = startX - sB * distB;
       put(line, "transform", "translate3d(" + tx.toFixed(1) + "px,-50%,0)");
       rings.forEach((rg, i) => put(rg, "transform", "translate3d(" + (tx * (0.18 + i * 0.07)).toFixed(1) + "px,0,0)"));
       const bTop = trackB.getBoundingClientRect().top - top;
-      stageB.classList.toggle("ns-in", bTop < H * 0.12);
-      if (bTop < H * 1.2 && bTop > -(H + distB * 1.1) - H) {
-        const tail = smooth(0.82, 1, sB) * W * 0.45;
+      stageB.classList.toggle("ns-in", bTop < H * 0.14);
+      if (bTop < H * 1.2 && bTop > -(H + distB * 1.45) - H) {
+        const tail = smooth(0.86, 1, sB) * W * 0.32;
         lchars.forEach((c, i) => {
           const xs = cx[i] + tx - tail;
-          const j = reduce ? 0 : smooth(W * 0.64, W * 0.94, xs);
-          const o = reduce ? 1 : 1 - smooth(W * 0.82, W * 0.97, xs);
-          const dy = (rnd(i) - 0.5) * 0.9 * j, rr = (rnd(i + 99) - 0.5) * 60 * j;
+          const j = reduce ? 0 : smooth(W * 0.78, W * 1.02, xs);
+          const o = reduce ? 1 : 1 - smooth(W * 0.90, W * 1.04, xs);
+          const dy = (rnd(i) - 0.5) * 0.85 * j, rr = (rnd(i + 99) - 0.5) * 52 * j;
           put(c, "transform", j < 0.002 ? "none" : "translate3d(0," + dy.toFixed(3) + "em,0) rotate(" + rr.toFixed(1) + "deg)");
           put(c, "opacity", o.toFixed(3));
         });
-        pops.forEach((p, i) => p.classList.toggle("ns-on", pw[i] + tx - tail < W * 0.86));
+        pops.forEach((p, i) => p.classList.toggle("ns-on", pw[i] + tx - tail < W * 0.92));
       }
 
-      /* notes: verdict notes fly up and leave, then the recommendation notes arrive */
+      /* notes: verdict notes dwell clearly, then exit cleanly before recommendations arrive */
       const v = sC;
       notesHead.classList.toggle("ns-on", v > 0.04);
-      const exit = ease(smooth(1.3, 1.9, v));
+      const exit = ease(smooth(1.95, 2.45, v));
       put(notesHead, "transform", "translate3d(0," + (-exit * H * 1.1).toFixed(1) + "px,0)");
-      notesHead2.classList.toggle("ns-on", v > 1.6);
-      put(notesHead2, "transform", "translate3d(0," + ((1 - ease(smooth(1.55, 2.0, v))) * H * 0.4).toFixed(1) + "px,0)");
-      const nh = nw * 1.3;
+      notesHead2.classList.toggle("ns-on", v > 2.35);
+      put(notesHead2, "transform", "translate3d(0," + ((1 - ease(smooth(2.3, 2.75, v))) * H * 0.28).toFixed(1) + "px,0)");
+      const nh = nw * 1.16;
       const P = narrow ? POS_N : POS_W;
       notes.forEach((n, i) => {
-        const qq = ease(smooth(AT[i], AT[i] + 0.55, v));
+        const qq = ease(smooth(AT[i], AT[i] + 0.5, v));
         const gone = i < 3 ? exit : 0;
-        const x = P[i][0] * W - nw / 2, y = P[i][1] * H - nh / 2 + (1 - qq) * H * 0.85 - gone * H * 1.15;
-        const z = -(1 - qq) * 900;
-        put(n, "transform", "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px," + z.toFixed(0) + "px) rotateX(" + ((1 - qq) * 58).toFixed(2) + "deg) rotate(" + (P[i][2] + (1 - qq) * (i % 2 ? 24 : -20)).toFixed(2) + "deg)");
+        const x = P[i][0] * W - nw / 2, y = P[i][1] * H - nh / 2 + (1 - qq) * H * 0.75 - gone * H * 1.15;
+        const z = -(1 - qq) * 800;
+        put(n, "transform", "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px," + z.toFixed(0) + "px) rotateX(" + ((1 - qq) * 48).toFixed(2) + "deg) rotate(" + (P[i][2] + (1 - qq) * (i % 2 ? 20 : -18)).toFixed(2) + "deg)");
         put(n, "opacity", clamp(qq * 4).toFixed(3));
       });
+
+      /* chapter indicator + rail theme */
+      const cTop = trackC.getBoundingClientRect().top - top;
+      const curChapter = cTop < H * 0.2 ? 5 : bTop < H * 0.2 ? 4 : u >= 4.1 ? 3 : u >= 2.3 ? 2 : u >= 0.6 ? 1 : 0;
+      const dark = cTop < H * 0.2 || bTop < H * 0.2 || u >= 6.8;
+      if (curChapter !== chapterRef.current) {
+        chapterRef.current = curChapter;
+        setChapter(curChapter);
+      }
+      if (dark !== darkRailRef.current) {
+        darkRailRef.current = dark;
+        setDarkRail(dark);
+      }
     };
 
     const onResize = () => {
@@ -477,7 +514,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
     <span key={key} className={"ns-w " + (tone === "g" ? "ns-gw" : "ns-ww")}>
       {Array.from(s).map((c, i) => (
         <span key={i} className="ns-c">
-          {c === " " ? " " : c}
+          {c === " " ? "\u00a0" : c}
         </span>
       ))}
     </span>
@@ -486,17 +523,44 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
   const cta = (l: Lnk) => (l.href ? <Pill href={l.href}>{l.label}</Pill> : null);
   let d = 0;
 
+  const jumpTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+
   return (
     <div ref={rootRef} className="ns-root" data-testid="story-scroll">
       <style>{STORY_CSS}</style>
 
-      {/* anchors for #reported ... #ttl, placed where each scene is on screen (units of one screen) */}
+      {/* Chapter rail on desktop */}
+      <nav aria-label={t("Story chapters", "Bab cerita")} className={`ns-rail ${darkRail ? "ns-rail-dark" : ""}`}>
+        {CHAPTERS.map((c, idx) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-label={lang === "en" ? c.en : c.idLabel}
+            aria-current={chapter === idx ? "true" : undefined}
+            title={lang === "en" ? c.en : c.idLabel}
+            onClick={() => jumpTo(c.id)}
+          />
+        ))}
+      </nav>
+
+      {/* anchors for #reported ... #verdicts */}
       <section className="ns-trackA" data-tour="ladder" aria-label={t("Score ladder, story mode", "Tangga skor, mode cerita")}>
-        {[["reported", 0], ["leak", 0.7], ["labels", 1.1], ["clean", 2.6], ["site", 4.4]].map(([id, u]) => (
+        {[
+          ["reported", 0],
+          ["leak", 0.95],
+          ["labels", 1.55],
+          ["clean", 3.1],
+          ["site", 5.35],
+        ].map(([id, u]) => (
           <span key={id} id={id as string} className="ns-anchor" style={{ top: `calc(var(--ns-h) * ${u})` }} />
         ))}
         <div className="ns-stageA">
-          <p className="ns-h1" role="heading" aria-level={2} aria-label={M.headline}>
+          <h1 className="ns-h1" aria-label={M.headline}>
             <span className="ns-h1row" aria-hidden="true">
               {chars.map((c, i) => {
                 const ni = chars.slice(0, i).filter((x) => x !== " ").length;
@@ -517,7 +581,12 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
                 <span key={i}>{c === " " ? " " : c}</span>
               ))}
             </span>
-          </p>
+          </h1>
+          <p className="ns-herosub">{M.subtitle}</p>
+          <span className="ns-scrollcue" aria-hidden="true">
+            <ChevronDown size={14} />
+            {t("Scroll to explore", "Gulir untuk menelusuri")}
+          </span>
           <span className="ns-plane" aria-hidden="true">
             <PixelIcon name="packet" />
           </span>
@@ -610,6 +679,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       <section className="ns-trackB">
         <span id="ttl" className="ns-anchor" style={{ top: 0 }} />
         <div className="ns-stageB">
+          <span className="ns-eyebrow">{t("05 · TTL shortcut", "05 · Jalan pintas TTL")}</span>
           {[0, 1, 2, 3].map((i) => (
             <span key={i} className="ns-ring" style={{ ["--i" as string]: i } as React.CSSProperties} />
           ))}
@@ -646,6 +716,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       </section>
 
       <section className="ns-trackC" data-tour="verdicts">
+        <span id="verdicts" className="ns-anchor" style={{ top: 0 }} />
         <div className="ns-stageC">
           <span className="ns-ring ns-ringC" style={{ ["--i" as string]: 1 } as React.CSSProperties} />
           <h2 className="ns-nhead">
@@ -661,11 +732,18 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
           </h2>
           <div className="ns-nhead2">
             <h2>{M.recsHead}</h2>
-            {M.recsCta.href && (
-              <Link className="ns-pill" href={M.recsCta.href}>
-                {M.recsCta.label} <b aria-hidden="true">→</b>
-              </Link>
-            )}
+            <div className="ns-ctarow">
+              {M.recsCta.href && (
+                <Link className="ns-pill" href={M.recsCta.href} data-testid="story-start-tour">
+                  {M.recsCta.label} <b aria-hidden="true">→</b>
+                </Link>
+              )}
+              {M.recsSecondaryCta.href && (
+                <Link className="ns-pill ns-pill-ghost" href={M.recsSecondaryCta.href} data-testid="story-open-dashboard">
+                  {M.recsSecondaryCta.label}
+                </Link>
+              )}
+            </div>
           </div>
           {M.notes.map((n) => {
             const Icon = ST[n.status].icon;

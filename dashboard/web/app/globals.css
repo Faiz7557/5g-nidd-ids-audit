@@ -288,6 +288,24 @@ a {
   margin: 0 auto;
   padding: 32px var(--gut) 48px;
 }
+.gf-main-landing {
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.ws-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px var(--gut) 56px;
+}
+@media (min-width: 1024px) {
+  .ws-main {
+    padding: 32px var(--gut) 56px;
+  }
+}
 .gf-foot {
   padding: 24px var(--gut);
   border-top: 1px solid var(--line);

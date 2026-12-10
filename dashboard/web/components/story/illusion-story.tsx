@@ -63,7 +63,7 @@ export function IllusionStory({ illusion, verdictCounts, lang, mode }: IllusionS
       onClick={() => setManual(cards ? "story" : "cards")}
       className={
         "inline-flex h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 bg-ground px-3.5 text-[12.5px] font-semibold text-ink md:h-8 " +
-        (cards ? "self-end" : "fixed bottom-20 left-4 z-50 shadow-(--shadow-float) md:bottom-4")
+        (cards ? "" : "fixed bottom-4 left-4 z-40 shadow-(--shadow-float)")
       }
     >
       {cards ? t("Story mode", "Mode cerita") : t("Card mode", "Mode kartu")}
@@ -71,8 +71,8 @@ export function IllusionStory({ illusion, verdictCounts, lang, mode }: IllusionS
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      {toggle}
+    <div className="flex flex-col">
+      {cards ? <div className="mx-auto flex w-full max-w-[1200px] justify-end px-[var(--gut)] pt-4">{toggle}</div> : toggle}
       {cards ? <CardsMode illusion={illusion} model={model} lang={lang} /> : <ScrollStory model={model} lang={lang} />}
     </div>
   );

@@ -1,26 +1,22 @@
 import { AskContext } from "@/components/ask-panel";
+import { LandingStory, type IllusionPayload } from "@/components/story/landing-story";
+import type { IllusionData, VerdictCounts } from "@/components/story/story-data";
 import { api, ApiError } from "@/lib/api";
-import { cfg } from "@/lib/cfg";
-import type { Readiness } from "./readiness-view";
-import { ReadinessView } from "./readiness-view";
 
-/** Server component: one fetch of /readiness/all; the client view then switches configs without refetching. */
+/** Landing page (/): 6-scene animated story of the 99% illusion, leading into the guided tour or dashboard. */
 export default async function Home({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === "string") qs.set(k, v); // garbage falls back inside cfg.parse
-  const { budget } = cfg.parse(qs);
-  let initial: Readiness | null = null;
+  let initial: IllusionPayload | null = null;
   try {
-    initial = await api<Readiness>(`/readiness/all?budget=${budget}`);
+    const [illusion, r] = await Promise.all([api<IllusionData>("/illusion"), api<{ counts: VerdictCounts }>("/readiness/all")]);
+    initial = { illusion, counts: r.counts };
   } catch (e) {
-    if (!(e instanceof ApiError)) throw e; // sleeping API: the client view keeps retrying (03 §4)
+    if (!(e instanceof ApiError)) throw e;
   }
-  const { model, feat, data, train_bs, target } = cfg.parse(qs);
   return (
     <>
-      <AskContext value={{ page: "readiness", cfg: { model, feat, data, train_bs, target } }} />
-      <ReadinessView initial={initial} />
+      <AskContext value={{ page: "illusion" }} />
+      <LandingStory initial={initial} mode={sp.mode === "cards" ? "cards" : undefined} />
     </>
   );
 }

@@ -54,6 +54,7 @@ export function AskContext({ value }: { value: AskCtx }) {
 }
 
 const FALLBACK: [string, AskCtx["page"]][] = [
+  ["/readiness", "readiness"],
   ["/replay", "replay"],
   ["/check", "check"],
   ["/illusion", "illusion"],
@@ -109,7 +110,7 @@ export function AskPanel() {
 
   async function ask(question: string | null) {
     if (busy) return;
-    const page = ctxRef.current?.page ?? FALLBACK.find(([p]) => path.startsWith(p))?.[1] ?? "readiness";
+    const page = ctxRef.current?.page ?? FALLBACK.find(([p]) => path.startsWith(p))?.[1] ?? "illusion";
     const c = ctxRef.current?.cfg;
     const body = {
       page,

@@ -15,7 +15,7 @@ test("ask panel answers with a Template label", async ({ page }) => {
 });
 
 test("Ctrl K search finds a class and finding F8, Enter opens /trust#F8", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/readiness");
   await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   const box = page.getByRole("dialog", { name: /Cari|Search/ });

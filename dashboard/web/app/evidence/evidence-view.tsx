@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SidebarControls } from "@/components/sidebar-context";
 import { Skeleton } from "@/components/skeleton";
 import { StatusChip, type Status } from "@/components/status-chip";
 import { WordReveal } from "@/components/word-reveal";
@@ -117,46 +118,87 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
     ));
   const lowest = (a: Assessment) => a.classes.filter((c) => c.status !== "insufficient").sort((x, y) => x.det - y.det)[0];
 
+  const activeEntries = Object.entries(active).filter(([, v]) => Boolean(v));
+  const filterSummary = activeEntries.length
+    ? activeEntries.map(([k, v]) => `${k}:${v}`).join(" · ")
+    : t("Paper runs", "Run paper");
+
   return (
     <div className="flex flex-col gap-8">
-      <WordReveal as="h1" text={title} />
-
-      <section data-tour="filters" aria-label={t("Filters", "Filter")} className={`${card} flex flex-col gap-3`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-24 text-[12.5px] font-semibold text-ink-3">{t("Source", "Sumber")}</span>
-          {SOURCES.map(([v, en, id]) => {
-            const on = (active.source ?? "paper") === v;
-            return (
-              <Link
-                key={v}
-                href={q("source", v === "paper" ? null : v)}
-                aria-current={on ? "true" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-ctl border px-3 text-[12.5px] no-underline md:min-h-8 ${on ? "border-ink bg-ink text-white" : "border-line text-ink-2"}`}
-              >
-                {t(en, id)}
+      <SidebarControls title={t("Filter experiments", "Filter eksperimen")} summary={filterSummary}>
+        <div data-tour="filters" aria-label={t("Filters", "Filter")} className="flex flex-col gap-3">
+          {activeEntries.length > 0 && (
+            <div className="flex items-center justify-between gap-2 text-[11.5px]">
+              <span className="text-ink-3">
+                {activeEntries.length} {t("active", "aktif")}
+              </span>
+              <Link href="/evidence" className="font-semibold text-signal no-underline hover:underline">
+                {t("Reset", "Reset")}
               </Link>
+            </div>
+          )}
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-ink-3">{t("Source", "Sumber")}</span>
+            <div className="flex flex-wrap gap-1">
+              {SOURCES.map(([v, en, id]) => {
+                const on = (active.source ?? "paper") === v;
+                return (
+                  <Link
+                    key={v}
+                    href={q("source", v === "paper" ? null : v)}
+                    aria-current={on ? "true" : undefined}
+                    className={`inline-flex min-h-[44px] items-center rounded-ctl border px-2.5 text-[12px] no-underline transition-colors lg:min-h-7 ${
+                      on ? "border-ink bg-ink font-semibold text-ground" : "border-line bg-panel text-ink-2 hover:border-line-2 hover:text-ink"
+                    }`}
+                  >
+                    {t(en, id)}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+          {Object.entries(FILTERS).map(([k, opts]) => {
+            const label = FILTER_NAME[k][lang === "en" ? 0 : 1];
+            const chips = (
+              <div className="flex flex-wrap gap-1">
+                {opts.map((o) => {
+                  const on = active[k] === o;
+                  return (
+                    <Link
+                      key={o}
+                      href={q(k, on ? null : o)}
+                      aria-current={on ? "true" : undefined}
+                      className={`inline-flex min-h-[44px] items-center rounded-ctl border px-2 text-[11.5px] no-underline transition-colors lg:min-h-7 ${
+                        on ? "border-ink bg-ink font-semibold text-ground" : "border-line bg-panel text-ink-2 hover:border-line-2 hover:text-ink"
+                      }`}
+                    >
+                      {o}
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+            if (k === "model") {
+              return (
+                <details key={k} open={Boolean(active.model)} className="group">
+                  <summary className="cursor-pointer list-none py-1 text-[11.5px] font-medium text-ink-3 hover:text-ink">
+                    {label} {active.model ? `(${active.model})` : `(${opts.length})`} ▾
+                  </summary>
+                  <div className="pt-1">{chips}</div>
+                </details>
+              );
+            }
+            return (
+              <div key={k} className="flex flex-col gap-1">
+                <span className="text-[11.5px] font-medium text-ink-3">{label}</span>
+                {chips}
+              </div>
             );
           })}
         </div>
-        {Object.entries(FILTERS).map(([k, opts]) => (
-          <div key={k} className="flex flex-wrap items-center gap-2">
-            <span className="w-24 text-[12.5px] font-semibold text-ink-3">{FILTER_NAME[k][lang === "en" ? 0 : 1]}</span>
-            {opts.map((o) => {
-              const on = active[k] === o;
-              return (
-                <Link
-                  key={o}
-                  href={q(k, on ? null : o)}
-                  aria-current={on ? "true" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-ctl border px-3 text-[12.5px] no-underline md:min-h-8 ${on ? "border-ink bg-ink text-white" : "border-line text-ink-2"}`}
-                >
-                  {o}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </section>
+      </SidebarControls>
+
+      <WordReveal as="h1" text={title} />
 
       <section id="configs" data-tour="table" aria-label={t("Configurations", "Konfigurasi")} className={card}>
         <p className="m-0 mb-3 text-sm text-ink-2" data-testid="cfg-count">

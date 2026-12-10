@@ -34,12 +34,15 @@ test("TTL summary shows both sides: detection and false alarms", () => {
   expect(m.sentenceText).toMatch(/false alarms/);
 });
 
-test("eight pile cards, reference card is tagged and has no evidence link", () => {
+test("eight pile cards, reference card is tagged, subtitle and dual CTAs target readiness", () => {
   const m = buildStory(EXAMPLE_ILLUSION, EXAMPLE_COUNTS, "id");
   expect(m.cards).toHaveLength(8);
   expect(m.cards[0]).toMatchObject({ id: "reported", tag: "Rujukan" });
   expect(m.cards.map((c) => c.id).slice(0, 6)).toEqual([...STEP_IDS]);
   expect(m.headline).toBe("Akurasi 95,00%");
+  expect(m.subtitle.length).toBeGreaterThan(10);
+  expect(m.recsCta.href).toBe("/readiness?tour=start");
+  expect(m.recsSecondaryCta.href).toBe("/readiness");
   expect(stepOf(EXAMPLE_ILLUSION, "reported").after.run_key).toBeNull();
 });
 

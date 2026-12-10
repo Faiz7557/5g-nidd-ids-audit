@@ -8,8 +8,24 @@ test.describe("replay NOC", () => {
     return h * 3600 + m * 60 + s;
   };
   const role = (page: Page, r: string) => page.context().addCookies([{ name: "role", value: r, url: page.url() || "http://localhost:3000" }]);
+  const ensureControls = async (page: Page) => {
+    if ((page.viewportSize()?.width ?? 1440) < 1024) {
+      const sb = page.getByTestId("sidebar");
+      const open = await sb.evaluate((el) => !el.hasAttribute("inert"));
+      if (!open) await page.getByTestId("sidebar-toggle").click();
+    }
+  };
+  const closeDrawerIfMobile = async (page: Page) => {
+    if ((page.viewportSize()?.width ?? 1440) < 1024) {
+      const sb = page.getByTestId("sidebar");
+      const open = await sb.evaluate((el) => !el.hasAttribute("inert"));
+      if (open) await page.getByTestId("sidebar-collapse").click();
+    }
+  };
   const fast = async (page: Page) => {
+    await ensureControls(page);
     await page.getByRole("radio", { name: "60×" }).click();
+    await closeDrawerIfMobile(page);
     await page.waitForTimeout(3000);
   };
 
@@ -22,11 +38,14 @@ test.describe("replay NOC", () => {
 
   test("switching to 46 features restarts from the beginning", async ({ page }) => {
     await page.goto("/replay");
+    await ensureControls(page);
     await page.getByRole("radio", { name: /Tanpa TTL|Without TTL/ }).click();
     await fast(page);
     const before = await secs(page);
     expect(before).toBeGreaterThan(30);
+    await ensureControls(page);
     await page.getByRole("radio", { name: /46 fitur|46 features/ }).click();
+    await closeDrawerIfMobile(page);
     await expect.poll(() => secs(page)).toBeLessThan(before);
     expect(await secs(page)).toBeLessThan(30);
   });
@@ -43,14 +62,14 @@ test.describe("replay NOC", () => {
     await expect(w.getByTestId("syn-missed")).toHaveText(new Intl.NumberFormat("id-ID").format(syn));
   });
 
-  // Triage is upserted per (model, row, role) and desktop + mobile share one API (fresh app.db per run, see
-  // playwright.config.ts). Each project triages as its own role so its click always inserts a new row.
   test("operator can mark an alarm false and the triage summary goes up by 1", async ({ page }, info) => {
     await page.goto("/replay");
     await role(page, info.project.name === "mobile" ? "analyst" : "operator");
     await page.reload();
     await fast(page);
+    await ensureControls(page);
     await page.getByRole("button", { name: /Jeda|Pause/ }).click();
+    await closeDrawerIfMobile(page);
     const cell = page.getByTestId("triage-false");
     await expect(cell).not.toHaveText("–");
     const before = Number((await cell.innerText()).replace(/\D/g, ""));

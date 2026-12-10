@@ -168,6 +168,7 @@ export type Note = { status: "ready" | "validate" | "not_ready"; count: string; 
 
 export interface StoryModel {
   headline: string;
+  subtitle: string;
   pct0: string;
   h2: Seg[][];
   layerA: { parts: Part[]; cta: Link };
@@ -182,6 +183,7 @@ export interface StoryModel {
   recsHead: string;
   recs: string[];
   recsCta: Link;
+  recsSecondaryCta: Link;
 }
 
 const PINK = "#f4a3ef", PEACH = "#f8d08f";
@@ -205,9 +207,9 @@ export function buildStory(data: IllusionData, counts: VerdictCounts, lang: Lang
   ];
   const layerA = {
     parts: [
-      { text: tr("Seq and Offset alone already reach ", "Seq dan Offset saja sudah mencapai ") },
+      { text: tr("Seq and Offset alone reach ", "Seq dan Offset saja sudah mencapai ") },
       { text: f(leak.after, leak), href: evidenceHref(leak.after.run_key) },
-      { text: tr(". The ceiling of the original data is ", ". Batas data asli hanya ") },
+      { text: tr(". Without that leak, the original data ceiling is ", ". Tanpa bocoran itu, batas data asli hanya ") },
       { text: f(labels.before!, labels), href: null },
       { text: tr("; XGBoost gets ", "; XGBoost mendapat ") },
       { text: f(labels.after, labels), href: evidenceHref(labels.after.run_key) },
@@ -226,14 +228,14 @@ export function buildStory(data: IllusionData, counts: VerdictCounts, lang: Lang
   const sf = site.extra.find((e) => e.unit === "pct");
   const sky = {
     line1: [
-      { text: tr("Move to another base station", "Pindah ke BS lain"), g: true },
+      { text: tr("Deploy to another base station", "Saat pindah ke base station lain"), g: true },
       { text: `${f(site.before!, site)} → ${f(site.after, site)}`, href: evidenceHref(site.after.run_key) },
     ] as Part[],
     line2: [
-      { text: tr("One attack almost fully slips through: SYN Flood per flow caught", "Satu serangan hampir seluruhnya lolos: SYN Flood per flow tertangkap"), g: true },
+      { text: tr("One attack slips right through: SYN Flood per flow caught", "Satu serangan lolos nyaris utuh: SYN Flood per flow tertangkap"), g: true },
       { text: sf ? fmtVal(sf.value, "pct", lang) : "–", href: evidenceHref(sf?.run_key ?? null) },
     ] as Part[],
-    note: tr("(the session, the day and the attacker device differ too)", "(sesi, hari, dan perangkat penyerang juga berbeda)"),
+    note: tr("(different session, recording day, and attacker device)", "(sesi, hari rekam, dan perangkat penyerang juga berbeda)"),
   };
 
   // scene 5: the two-sided TTL sentence (01 §8: caught attacks AND extra false alarms)
@@ -273,15 +275,20 @@ export function buildStory(data: IllusionData, counts: VerdictCounts, lang: Lang
 
   return {
     headline: tr("Accuracy ", "Akurasi ") + fmtVal(rep.after.value, rep.unit, lang),
+    subtitle: tr(
+      "High lab accuracy is not permission to deploy at a new base station.",
+      "Akurasi tinggi di laboratorium belum tentu aman dipasang di base station baru.",
+    ),
     pct0, h2, layerA, layerB, sky, sentence, sentenceText,
     ttlCta: { ...ev(), href: evidenceHref(ttl.after.run_key) },
     cards, verdictHead, notes,
-    recsHead: tr("Now what?", "Lalu apa?"),
+    recsHead: tr("Now what? Explore NIDD Gate", "Lalu apa? Jelajahi NIDD Gate"),
     recs: [
-      tr("Split by session when you test.", "Pisahkan sesi saat uji."),
-      tr("Test across base stations in both directions.", "Uji lintas BS dalam dua arah."),
-      tr("Report recall per attack and false alarms per hour.", "Laporkan recall per serangan dan alarm palsu per jam."),
+      tr("Split by session when you evaluate.", "Pisahkan sesi saat evaluasi."),
+      tr("Validate across base stations in both directions.", "Uji lintas base station dalam dua arah."),
+      tr("Track recall per attack and false alarms per hour.", "Pantau recall per serangan dan alarm palsu per jam."),
     ],
-    recsCta: { label: tr("Check your configuration", "Periksa konfigurasi Anda"), href: "/" },
+    recsCta: { label: tr("Start feature tour", "Mulai tur fitur"), href: "/readiness?tour=start" },
+    recsSecondaryCta: { label: tr("Open dashboard", "Langsung ke dashboard"), href: "/readiness" },
   };
 }

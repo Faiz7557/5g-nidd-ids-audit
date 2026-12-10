@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AskContext } from "@/components/ask-panel";
 import { GateRow } from "@/components/gate-row";
+import { SidebarControls } from "@/components/sidebar-context";
 import { StatTile } from "@/components/stat-tile";
 import { VerdictBanner } from "@/components/verdict-banner";
 import { ApiError, api } from "@/lib/api";
@@ -85,6 +86,18 @@ export function ReportView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <AskContext value={{ page: "check", check_id: id }} />
+      <SidebarControls title={t("Check report", "Laporan cek")} summary={c?.filename ?? null}>
+        <div className="flex flex-col gap-1 text-[12.5px]">
+          <Link href="/check" className="flex min-h-[44px] items-center rounded-ctl border border-line bg-panel px-2.5 font-semibold text-ink no-underline hover:border-line-2 lg:min-h-7">
+            ← {t("Upload another CSV", "Unggah CSV lain")}
+          </Link>
+          {c && (
+            <p className="m-0 px-1 pt-1 text-[11.5px] text-ink-3">
+              {c.filename} · {c.model_id}
+            </p>
+          )}
+        </div>
+      </SidebarControls>
       <header className="flex flex-col gap-1">
         <h1 className="m-0 text-2xl font-semibold">{t("Check report", "Laporan cek data")}</h1>
         {c && (

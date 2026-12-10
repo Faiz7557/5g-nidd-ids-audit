@@ -19,8 +19,9 @@
 
 | # | Route | Judul (ID / EN) | Persona utama | FCAPS | FR | Prio |
 |---|---|---|---|---|---|---|
-| 1 | `/` | **Siapkah IDS ini dipasang di base station lain?** / *Is this IDS ready for another cell site?* | Manager | Security, Configuration | FR-01, 02, 08 | P0 |
-| 2 | `/illusion` | **Dari mana angka 99% itu datang?** / *Where does the 99% come from?* | Semua, juri | Performance | FR-03 | P0 |
+| 1 | `/` | **Ilusi 99%** / *The 99% illusion* (Landing page) | Semua, juri | Performance | FR-03 | P0 |
+| 1a | `/illusion` | Redirect ke `/` | Semua, juri | Performance | FR-03 | P0 |
+| 2 | `/readiness` | **Siapkah IDS ini dipasang di base station lain?** / *Is this IDS ready for another cell site?* | Manager | Security, Configuration | FR-01, 02, 08 | P0 |
 | 3 | `/trust` | **Bisakah datanya dipercaya?** / *Can we trust the data?* | Analyst, juri | Fault, Security | FR-04 | P0 |
 | 4 | `/replay` | **Apa yang akan dilihat operator NOC?** / *What would the NOC see?* | Operator | Fault, Security | FR-06, 07 | P1 |
 | 5 | `/evidence` | **Apa kata 243 eksperimen?** / *What do 243 experiments say?* | Analyst | Performance | FR-05 | P1 |
@@ -29,46 +30,31 @@
 | 6a | `/check/[id]` | **Hasil cek: {nama file}** / *Check result: {file}* | Analyst | Configuration | FR-09, 16 | P1 |
 | 7 | `/models/[id]` | **Model {nama}: untuk apa, dan di mana lemahnya?** / *Model {name}: what for, and where is it weak?* | Analyst | Configuration | FR-10 | P1 |
 
-Global: asisten AI (panel kanan, FR-11), pencarian Ctrl K (FR-15), toggle bahasa (FR-12), pemilih peran demo, tur (FR-13), PWA (FR-14).
+Global: asisten AI (panel kanan, FR-11), pencarian Ctrl K (FR-15), toggle bahasa (FR-12), pemilih peran demo, tur lintas halaman (FR-13), PWA (FR-14).
 
 Footer di semua halaman: "Data: 5G-NIDD (Samarakoon dkk., 2022), CC BY 4.0 · Hasil: run Kaggle final, 243 run · Prototype UAS Manajemen Jaringan, Universitas Airlangga".
 
 ## 2. Navigasi
 
-Gaya nav mengikuti template Glyph Fan (`.gf-nav`, 04 §1): bar atas 64 px, tanpa sidebar.
+Dua mode navigasi mengikuti alur pengguna:
 
-```
-DESKTOP ≥ 1024 px
- ┌──────────────────────────────────────────────────────────────────────────────────────┐
- │ ◆ NIDD Gate   Kesiapan  Ilusi 99%  Data Trust  Bukti  Replay  Cek data               │
- │                                [Tidak siap · XGB] [Cari Ctrl K] [ID|EN] [Peran ▾] [Tanya →] │
- ├──────────────────────────────────────────────────────────────────────────────────────┤
- │  Judul pertanyaan besar (WordReveal)                                       ┌────────┐ │
- │  isi halaman, lebar maks. 1200 px, gutter clamp(16px, 2.8vw, 40px)         │ panel  │ │
- │                                                                            │ AI     │ │
- │                                                                            └────────┘ │
- └──────────────────────────────────────────────────────────────────────────────────────┘
+1. **Landing Page (`/`)**: Header minimalis 64 px berisi logo kiri, toggle `ID|EN`, tautan *"Langsung ke dashboard"* (`Esc`), dan tombol utama *"Mulai tur"* → `/readiness?tour=start`.
+2. **Workspace (`/readiness`, `/trust`, `/evidence`, `/replay`, `/check`, `/models`)**: Sidebar kiri terpadu (Opsi S2, terbuka default di desktop, bisa dilipat lewat tombol panel atau shortcut `[`) berisi navigasi halaman, kontrol konfigurasi/filter khusus halaman, toggle `ID|EN`, pemilih peran, dan tombol *"Tur fitur"* (`Alt+T`). Di atas area kerja terdapat utility bar ringkas berisi pembuka panel (saat terlipat / di layar kecil), chip ringkasan kontrol, pencarian `Ctrl+K`, tombol cepat *"Tur"*, dan tombol *"Tanya →"*. Di HP (`< 768 px`), ditambah bottom nav 4 tab (`Kesiapan`, `Replay`, `Cek data`, `Lainnya`).
 
-TABLET 768–1023 px: logo · tombol "Menu" (panel `--rail` berisi tautan + Tur) · ID|EN · [Tanya →]
-
-HP < 768 px: bar ringkas (logo · ID|EN · Tanya) + bottom nav 4 tab, tinggi 64 px
- [Kesiapan] [Replay] [Cek] [Lainnya ▸ Ilusi 99%, Bukti, Data Trust, Peran, Tur]
-```
-
-Urutan tautan mengikuti alur kerja: putuskan (Kesiapan, Ilusi 99%), periksa (Data Trust, Bukti, Replay), coba (Cek data). Tautan halaman aktif tebal 600 dengan warna `--ink`, lainnya `--ink-3` (template `.gf-cur`). Chip "Vonis terakhir" di nav mengingat konfigurasi terakhir di halaman Kesiapan (localStorage) dan membukanya kembali saat diklik. Tombol *pill* tinta "Tanya →" membuka panel AI. Di `/illusion`, nav yang sama melayang di atas adegan pertama.
+Urutan tautan mengikuti alur kerja: landing cerita (`/`), putuskan (`/readiness`), periksa (`/trust`, `/evidence`, `/replay`), coba (`/check`). Chip "Vonis terakhir" mengingat konfigurasi terakhir di halaman Kesiapan (`localStorage`) dan membukanya kembali di `/readiness?...` saat diklik.
 
 ### 2.1 State di URL
 
 Konfigurasi selalu ada di query string supaya tautan bisa dibagikan dan tombol kembali bekerja:
-- `/?model=xgb&feat=F2&data=B&train=2&target=9c&budget=10`
+- `/readiness?model=xgb&feat=F2&data=B&train=2&target=9c&budget=10`
 - `/replay?model=xgb&feat=F3&train=2&speed=30`
 - `/evidence?exp=E4&data=B&scen=P3b`
 
-Nilai tidak valid diganti default diam-diam: `xgb, F2, B, 2, 9c, 10`. Default ini sengaja dipilih karena hasilnya `not_ready`, sehingga halaman pertama langsung menunjukkan masalah. Default ini juga konfigurasi yang digambar di `fig_niddgate_ui` paper, jadi layar pertama bisa dicocokkan langsung dengan paper.
+Nilai tidak valid diganti default diam-diam: `xgb, F2, B, 2, 9c, 10`. Default ini sengaja dipilih karena hasilnya `not_ready`, sehingga halaman Kesiapan langsung menunjukkan masalah. Default ini juga konfigurasi yang digambar di `fig_niddgate_ui` paper, jadi layar bisa dicocokkan langsung dengan paper.
 
 ## 3. Isi tiap halaman (urutan section = urutan di layar)
 
-### 3.1 Kesiapan (`/`), hero
+### 3.1 Kesiapan (`/readiness`)
 
 Rujukan visual: `paper/script/figures/fig_niddgate_ui.png`. Untuk konfigurasi bawaan, layar harus menampilkan angka yang sama dengan gambar itu: vonis Tidak siap, 9,2 dari 10 serangan tertangkap, "< 1" alarm palsu/jam, skor 0,9964 → 0,9023, 2 dari 5 gate lolos, alasan terkuat G4.
 
@@ -85,7 +71,7 @@ Rujukan visual: `paper/script/figures/fig_niddgate_ui.png`. Untuk konfigurasi ba
 | R-I | **Lihat perhitungan** (tertutup) | Nilai mentah: macro-F1, flow_macro_f1, fpr, flow_fpr, det dan flow_rec per kelas, laju Benign/jam, ambang gate (tag `Heuristik`), alarm per record, kunci run | Tautan "unduh laporan JSON" (FR-16) |
 | R-J | **Batas tafsir** (satu baris di kaki halaman) | "BS lain dalam data ini juga berarti sesi, hari rekam, dan perangkat penyerang yang berbeda. Hasil belum berlaku untuk jaringan operator." | Link "baca keterbatasan" → `/trust#limits` |
 
-### 3.2 Ilusi 99% (`/illusion`)
+### 3.2 Ilusi 99% (`/` landing page, `/illusion` redirect)
 
 | ID | Section | Isi |
 |---|---|---|
@@ -173,29 +159,30 @@ Section berurutan: Ringkasan · Penggunaan yang dimaksud (evaluasi sebelum pasan
 | Offline (PWA) | `navigator.onLine = false` | Chip "Offline" di header; halaman terakhir dari cache; aksi tulis dinonaktifkan |
 | AI tanpa key | `/health.ai = template` | Label "Template" di jawaban + catatan kecil "AI belum aktif" |
 
-## 5. Tur (FR-13)
+## 5. Tur lintas halaman (FR-13)
 
-Tur otomatis sekali per perangkat di halaman pertama yang dibuka (`localStorage nidd-tour-seen`), bisa diulang dari menu nav ("Tur halaman"). Target ditandai `data-tour="<id>"`.
+Tur berjalan **hanya saat diminta** lewat CTA landing page (`/readiness?tour=start`), tombol **Tur** di top bar, tombol **Tur fitur** di sidebar, atau shortcut **`Alt+T`**. Tidak muncul otomatis mengganggu pengguna yang memilih langsung masuk dashboard. Target ditandai `data-tour="<id>"` (untuk kontrol di dalam sidebar, tur otomatis membuka sidebar/drawer terlebih dahulu). Shortcut selama tur: `←` / `→` untuk navigasi, `S` atau `Esc` untuk melewati (*skip*) kapan saja.
 
-| Halaman | Langkah |
-|---|---|
-| `/` | 1. Selamat datang + tagline · 2. `config`: "Pilih IDS yang mau dipasang" · 3. `verdict`: "Ini jawabannya, dengan alasan terkuat" · 4. `gates`: "Lima jebakan yang kami periksa" · 5. `budget`: "Sesuaikan dengan kapasitas tim NOC Anda" · 6. `ask`: "Tanya apa saja tentang halaman ini" |
-| `/illusion` | 1. `ladder`: "Klik setiap lapis, dari angka yang dilaporkan sampai vonis" · 2. `evidence-link`: "Setiap angka punya bukti" · 3. `verdicts`: "Berapa konfigurasi yang benar-benar Siap?" |
-| `/replay` | 1. `controls` · 2. `feed`: "Tandai alarm benar atau palsu" · 3. `ttl-toggle`: "Matikan TTL dan lihat SYN Flood" |
-| `/evidence` | 1. `filters` · 2. `table` · 3. `cm`: "Baris = jenis sebenarnya, kolom = tebakan" |
-| `/trust` | 1. `findings` · 2. `protocol`: "Enam langkah yang dijalankan NIDD Gate" · 3. `pitfalls` |
-| `/check` | 1. `drop` · 2. `samples`: "Belum punya data? Pakai sampel" · 3. `progress` |
+1. `/readiness`: Ringkasan pembuka NIDD Gate
+2. `/readiness` (`config`): Konfigurasi IDS di sidebar
+3. `/readiness` (`verdict`): Vonis kesiapan dan alasan terkuat
+4. `/readiness` (`gates`): Lima gate audit
+5. `/readiness` (`budget`): Anggaran alarm tim NOC di sidebar
+6. `/trust` (`findings`): Delapan jebakan pada data resmi
+7. `/replay` (`replay-controls`): Simulasi Replay NOC dan efek TTL
+8. `/evidence` (`table`): Tabel 243 eksperimen Kaggle
+9. `/check` (`check-drop`): Unggah CSV dan 8 pemeriksaan data
+10. `/readiness` (`ask`): Asisten AI (`Tanya`) dan pencarian cepat `Ctrl+K`
 
 ## 6. Jalur demo (3 menit, layar dirancang mengikuti ini)
 
-0. **5 menit sebelum:** buka `<API>/health` (bangunkan Space), buka web, tutup tur.
-1. **Kesiapan (40 s):** baca headline default (XGB, 46 fitur, BS2→BS1) → **Tidak siap**, 9,2 dari 10 tertangkap, < 1 alarm/jam. Tunjuk G4 dan G5, lalu SYN Flood (0,3 dari 10 per flow). Kalimat kunci: "Rata-rata tinggi, tetapi satu jenis serangan hampir seluruhnya lolos."
-2. Ganti Fitur → **tanpa TTL-hop** → vonis menjadi **Validasi dulu**, SYN Flood tertangkap, alarm palsu naik ke ≈ 9/jam. Ganti Model → **DT** (46 fitur): XGBoost ternyata terendah di arah ini.
-3. **Ilusi 99% (50 s):** mode presentasi, 6 kartu, berakhir di "0 konfigurasi Siap".
-4. **Replay (40 s):** kecepatan 60×, alarm masuk, triase satu alarm. Toggle TTL: dua sisi trade-off.
-5. **Cek data (30 s):** klik "Coba sampel BS1" → laporan dengan 8 cek.
-6. **Tanya AI (20 s):** "Kenapa model ini tidak siap?" → jawaban berlabel `AI` dengan angka dari fakta.
-7. **HP:** buka PWA → tab Kesiapan → vonis terbaca di 375 px.
+0. **5 menit sebelum:** buka `<API>/health` (bangunkan Space), buka web di `/`.
+1. **Landing Page `/` (35 s):** scroll cepat 6 adegan cerita Ilusi 99% (atau gunakan rail bab di kanan), klik **"Mulai tur fitur →"** (atau `Esc` untuk langsung ke dashboard).
+2. **Tur & Kesiapan `/readiness` (50 s):** kenalkan fitur utama lewat 2–3 langkah tur lalu tekan `S`/`Esc` untuk lanjut bebas. Tunjukkan default (XGB, 46 fitur, BS2→BS1) → **Tidak siap**, lalu ganti Fitur → **tanpa TTL-hop** di sidebar → vonis **Validasi dulu**.
+3. **Replay `/replay` (40 s):** kecepatan 60×, alarm masuk, triase satu alarm. Toggle TTL: dua sisi trade-off.
+4. **Cek data `/check` (30 s):** klik "Coba sampel BS1" → laporan dengan 8 cek.
+5. **Tanya AI (20 s):** "Kenapa model ini tidak siap?" → jawaban berlabel `AI` dengan angka dari fakta.
+6. **HP:** buka PWA → bottom nav → tab Kesiapan → vonis terbaca di 375 px.
 
 Bila penilai bertanya soal paper, buka `/evidence#verdicts`: tabelnya sama dengan Tabel 5.1.
 

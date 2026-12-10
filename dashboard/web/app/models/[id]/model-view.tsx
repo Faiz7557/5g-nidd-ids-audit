@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SidebarControls } from "@/components/sidebar-context";
 import { Skeleton } from "@/components/skeleton";
 import { WordReveal } from "@/components/word-reveal";
 import { fmt } from "@/lib/format";
@@ -47,6 +48,22 @@ export function ModelView({ data, id }: { data: ModelData | null; id: string }) 
   const f4 = (n: Num | undefined) => fmt(n ?? null, { digits: 4, lang });
   return (
     <div className="flex flex-col gap-8">
+      <SidebarControls title={t("Model card", "Kartu model")} summary={`${MODEL[m.model] ?? m.model} · ${m.feat} · BS${m.train_bs}`}>
+        <nav aria-label={t("Sections", "Bagian")} className="flex flex-col gap-0.5 text-[12.5px]">
+          {[
+            ["#summary", t("Summary", "Ringkasan")],
+            ["#use", t("Intended use", "Penggunaan")],
+            ["#training", t("Training data", "Data latih")],
+            ["#params", t("Parameters", "Parameter")],
+            ["#metrics", t("Metrics", "Metrik")],
+            ["#weaknesses", t("Known weaknesses", "Kelemahan")],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="flex min-h-[44px] items-center rounded-ctl px-2 text-ink-2 no-underline transition-colors hover:bg-panel hover:text-ink lg:min-h-7">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </SidebarControls>
       <WordReveal as="h1" text={`${MODEL[m.model] ?? m.model} · ${m.feat} · BS${m.train_bs}`} />
 
       <section id="summary" className={card}>

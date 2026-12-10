@@ -1,5 +1,6 @@
 "use client";
 import { FindingCard, type Finding } from "@/components/finding-card";
+import { SidebarControls } from "@/components/sidebar-context";
 import { Skeleton } from "@/components/skeleton";
 import { StatusChip } from "@/components/status-chip";
 import { WordReveal } from "@/components/word-reveal";
@@ -58,6 +59,22 @@ export function TrustView({ data }: { data: TrustData | null }) {
     .filter(Boolean);
   return (
     <div className="flex flex-col gap-8">
+      <SidebarControls title={t("On this page", "Di halaman ini")} summary={t("8 traps · 6-step protocol", "8 jebakan · Protokol 6 langkah")}>
+        <nav aria-label={t("Sections", "Bagian")} className="flex flex-col gap-0.5 text-[12.5px]">
+          {[
+            ["#F1", t("8 data findings", "8 temuan data")],
+            ["#protocol", t("6-step protocol", "Protokol 6 langkah")],
+            ["#pitfalls", t("Pitfall checklist", "Checklist pitfall")],
+            ["#datasheet", t("5G-NIDD datasheet", "Datasheet 5G-NIDD")],
+            ["#versions", t("Data versions", "Versi data")],
+            ["#limits", t("Limitations", "Keterbatasan")],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="flex min-h-[44px] items-center rounded-ctl px-2 text-ink-2 no-underline transition-colors hover:bg-panel hover:text-ink lg:min-h-7">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </SidebarControls>
       <WordReveal as="h1" text={title} />
 
       {/* T-B: source_path may carry a section suffix ("file.txt §1"), the link takes the file part only. */}

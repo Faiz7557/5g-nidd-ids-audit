@@ -9,9 +9,10 @@ import { LadderStep } from "@/components/ladder-step";
 import { Pill } from "@/components/pill";
 import { SourceTag } from "@/components/source-tag";
 import { StatusChip } from "@/components/status-chip";
-import type { Lang } from "@/lib/format";
+import { WordReveal } from "@/components/word-reveal";
+import { fmt, type Lang } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { chartSpec, evidenceHref, stepSummary, type ChartSpec, type IllusionData, type StoryModel } from "./story-data";
+import { chartSpec, evidenceHref, stepOf, stepSummary, type ChartSpec, type IllusionData, type StoryModel } from "./story-data";
 
 function Chart({ spec }: { spec: ChartSpec }) {
   if (spec.kind === "bar") return <BarChart ariaLabel={spec.aria} categories={spec.categories} values={spec.values} unit="pct" height={150} />;
@@ -62,10 +63,12 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
   }, [last]);
 
   const headline = M.h2.flat().map((s) => s.s).filter(Boolean).join(" ");
+  const pct0 = fmt(stepOf(illusion, "reported").after.value, { pct: true, digits: 0, lang });
   const btn = "inline-flex h-[44px] min-w-24 cursor-pointer items-center justify-center rounded-ctl border border-line-2 px-4 text-[12.5px] font-semibold text-ink disabled:cursor-default disabled:opacity-40 md:h-8";
 
   return (
-    <div data-testid="story-cards" className="flex flex-col gap-4">
+    <div data-testid="story-cards" className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-[var(--gut)] pb-12 pt-4">
+      <WordReveal as="h1" text={t(`The ${pct0} illusion`, `Ilusi ${pct0}`)} />
       <p className="m-0 text-[20px] font-medium tracking-[-0.02em] text-ink">{headline}</p>
       <div className="flex items-center justify-between gap-3" role="group" aria-label={t("Step controls", "Kontrol langkah")}>
         <span className="num text-[12.5px] text-ink-3">
@@ -141,7 +144,14 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
             </li>
           ))}
         </ol>
-        {M.recsCta.href && <Pill href={M.recsCta.href}>{M.recsCta.label}</Pill>}
+        <div className="flex flex-wrap gap-2">
+          {M.recsCta.href && <Pill href={M.recsCta.href}>{M.recsCta.label}</Pill>}
+          {M.recsSecondaryCta.href && (
+            <Pill href={M.recsSecondaryCta.href} variant="ghost">
+              {M.recsSecondaryCta.label}
+            </Pill>
+          )}
+        </div>
       </section>
     </div>
   );

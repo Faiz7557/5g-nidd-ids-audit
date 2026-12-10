@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ConfusionGrid } from "@/components/confusion-grid";
+import { SidebarControls } from "@/components/sidebar-context";
 import { Skeleton } from "@/components/skeleton";
 import { StatTile } from "@/components/stat-tile";
 import { WordReveal } from "@/components/word-reveal";
@@ -56,6 +57,24 @@ export function RunView({ data, runKey, row }: { data: RunData | null; runKey: s
   const alarms = (summary.flow_fpr ?? summary.fpr ?? 0) * 1000;
   return (
     <div className="flex flex-col gap-8">
+      <SidebarControls title={t("On this page", "Di halaman ini")} summary={run.config_key}>
+        <nav aria-label={t("Sections", "Bagian")} className="flex flex-col gap-0.5 text-[12.5px]">
+          <Link href="/evidence" className="mb-1 flex min-h-[44px] items-center rounded-ctl border border-line bg-panel px-2.5 font-semibold text-ink no-underline hover:border-line-2 lg:min-h-7">
+            ← {t("All experiments", "Semua eksperimen")}
+          </Link>
+          {[
+            ...(seeds.length > 1 ? [["#seeds", t("Score per seed", "Skor per seed")]] : []),
+            ...(confusion ? [["#confusion", t("Confusion matrix", "Matriks kebingungan")]] : []),
+            ["#classes", t("Per class metrics", "Metrik per kelas")],
+            ...(synflood ? [["#synflood", t("SYN Flood & TTL", "SYN Flood & TTL")]] : []),
+            ...(tuned_params ? [["#params", t("Tuning parameters", "Parameter tuning")]] : []),
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="flex min-h-[44px] items-center rounded-ctl px-2 text-ink-2 no-underline transition-colors hover:bg-panel hover:text-ink lg:min-h-7">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </SidebarControls>
       <div className="flex flex-col gap-2">
         <Link href="/evidence" className="text-sm">
           {t("Back to evidence", "Kembali ke bukti")}

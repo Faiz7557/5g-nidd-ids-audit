@@ -5,8 +5,10 @@ import { AlarmItem, type TriageVerdict } from "@/components/alarm-item";
 import { AskContext } from "@/components/ask-panel";
 import { TimelineChart } from "@/components/charts/timeline";
 import { SegmentedControl } from "@/components/segmented-control";
+import { SidebarControls } from "@/components/sidebar-context";
 import { SourceTag } from "@/components/source-tag";
 import { StatTile } from "@/components/stat-tile";
+import { WordReveal } from "@/components/word-reveal";
 import { api } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { t, useLang } from "@/lib/i18n";
@@ -223,49 +225,17 @@ export function Player({ initial }: { initial?: string }) {
   return (
     <div className="flex flex-col gap-6">
       <AskContext value={{ page: "replay", model_id: id }} />
-      <h1 className="m-0 text-2xl font-semibold">{t("Replay: a shift in the NOC", "Replay: satu shift di NOC")}</h1>
-
-      <section data-tour="replay-controls" aria-label={t("Controls", "Kontrol")} className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <SegmentedControl
-            label={t("Live model", "Model live")}
-            value={model}
-            onChange={setModel}
-            options={[
-              { value: "xgb", label: "XGBoost" },
-              { value: "dt", label: t("Decision Tree", "Decision Tree") },
-            ]}
-          />
-          <SegmentedControl
-            label={t("Features", "Fitur")}
-            value={feat}
-            onChange={setFeat}
-            options={[
-              { value: "F2", label: t("46 features", "46 fitur") },
-              { value: "F3", label: t("Without TTL/hop", "Tanpa TTL/hop") },
-            ]}
-          />
-          <SegmentedControl
-            label={t("Direction", "Arah")}
-            value={train}
-            onChange={setTrain}
-            options={[
-              { value: "1", label: "BS1→BS2" },
-              { value: "2", label: "BS2→BS1" },
-            ]}
-          />
-          <SegmentedControl
-            label={t("Speed", "Kecepatan")}
-            value={String(speed)}
-            onChange={(v) => setSpeed(Number(v))}
-            options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
-          />
-          <div className="flex gap-1.5">
+      <SidebarControls
+        title={t("Replay controls", "Kontrol replay")}
+        summary={`${model.toUpperCase()} · ${feat} · BS${train}→BS${train === "1" ? "2" : "1"} · ${speed}×`}
+      >
+        <div data-tour="replay-controls" aria-label={t("Controls", "Kontrol")} className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               disabled={snap.done}
               onClick={() => setPlaying(!playing)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-ctl border border-line-2 bg-panel px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-rail disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-8"
             >
               {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
               {playing ? t("Pause", "Jeda") : t("Play", "Putar")}
@@ -273,26 +243,81 @@ export function Player({ initial }: { initial?: string }) {
             <button
               type="button"
               onClick={restart}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold md:min-h-8"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-ctl border border-line-2 bg-panel px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-rail lg:min-h-8"
             >
               <RotateCcw size={14} aria-hidden="true" />
               {t("Restart", "Ulang")}
             </button>
           </div>
-        </div>
-        <p className="m-0 text-[12.5px] text-ink-3">
-          {t(
-            // source: dashboard/pipeline/replay.py REPLAY_PER_BS = 25000
-            "The demo model is retrained with seed 0 on data B. The replay uses a sample of about 25,000 flows per BS. Numbers can differ slightly from Evidence.",
-            "Model demo dilatih ulang dengan seed 0 pada data B. Replay memakai sampel ±25.000 flow per BS. Angka bisa berbeda sedikit dari Bukti.",
-          )}
-        </p>
-        {error && (
-          <p role="alert" className="m-0 text-sm text-fail-ink">
-            {t("The replay could not be loaded.", "Replay tidak bisa dimuat.")}
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-ink-3">{t("Speed", "Kecepatan")}</span>
+            <SegmentedControl
+              label={t("Speed", "Kecepatan")}
+              variant="grid"
+              columns={4}
+              value={String(speed)}
+              onChange={(v) => setSpeed(Number(v))}
+              options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-ink-3">{t("Live model", "Model live")}</span>
+            <SegmentedControl
+              label={t("Live model", "Model live")}
+              variant="grid"
+              columns={2}
+              value={model}
+              onChange={setModel}
+              options={[
+                { value: "xgb", label: "XGBoost" },
+                { value: "dt", label: t("Decision Tree", "Decision Tree") },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-ink-3">{t("Features", "Fitur")}</span>
+            <SegmentedControl
+              label={t("Features", "Fitur")}
+              variant="grid"
+              columns={2}
+              value={feat}
+              onChange={setFeat}
+              options={[
+                { value: "F2", label: t("46 features", "46 fitur") },
+                { value: "F3", label: t("Without TTL/hop", "Tanpa TTL/hop") },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11.5px] font-medium text-ink-3">{t("Direction", "Arah")}</span>
+            <SegmentedControl
+              label={t("Direction", "Arah")}
+              variant="grid"
+              columns={2}
+              value={train}
+              onChange={setTrain}
+              options={[
+                { value: "1", label: "BS1→BS2" },
+                { value: "2", label: "BS2→BS1" },
+              ]}
+            />
+          </div>
+          <p className="m-0 text-[11.5px] leading-snug text-ink-3">
+            {t(
+              // source: dashboard/pipeline/replay.py REPLAY_PER_BS = 25000
+              "The demo model is retrained with seed 0 on data B. The replay uses a sample of about 25,000 flows per BS. Numbers can differ slightly from Evidence.",
+              "Model demo dilatih ulang dengan seed 0 pada data B. Replay memakai sampel ±25.000 flow per BS. Angka bisa berbeda sedikit dari Bukti.",
+            )}
           </p>
-        )}
-      </section>
+        </div>
+      </SidebarControls>
+
+      <WordReveal as="h1" text={t("Replay: a shift in the NOC", "Replay: satu shift di NOC")} />
+      {error && (
+        <p role="alert" className="m-0 text-sm text-fail-ink">
+          {t("The replay could not be loaded.", "Replay tidak bisa dimuat.")}
+        </p>
+      )}
 
       <p data-testid="headline" className="m-0 text-lg font-semibold">
         {t(

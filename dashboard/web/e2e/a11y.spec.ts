@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.skip(!process.env.E2E_API, "needs the Python API (E2E_API=1)");
 
-const m1 = ["/", "/illusion?mode=cards", "/trust"];
+const m1 = ["/", "/?mode=cards", "/readiness", "/trust"];
 const routes = [
   ...m1,
   "/replay",
@@ -40,7 +40,7 @@ test("no horizontal scroll at 375 px", async ({ page }, info) => {
 
 test("main controls are at least 44 px tall on mobile", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "touch targets matter on mobile");
-  await page.goto("/");
+  await page.goto("/readiness");
   await page.locator("[data-hydrated]").waitFor();
   // Tailwind h-11 is rem based and the root is 14 px, so the controls use 44px literals.
   for (const c of await page.locator('[role="radio"], button:visible, a.pill').all()) {
@@ -51,7 +51,7 @@ test("main controls are at least 44 px tall on mobile", async ({ page }, info) =
 
 test("keyboard focus is visible on buttons and radios", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Tab focus needs a keyboard");
-  await page.goto("/");
+  await page.goto("/readiness");
   await page.locator("[data-hydrated]").waitFor();
   const seen = new Set<string>();
   for (let i = 0; i < 25; i++) {
