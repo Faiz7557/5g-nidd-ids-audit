@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict
 
 from .. import db, readiness as eng
-from ..routers import audit, evidence, models, readiness as rd
+from ..routers import actions, audit, evidence, models, readiness as rd, replay
 from ..schemas import AskRequest
 
 LIMIT = 4096
@@ -71,8 +71,17 @@ def _model(req: AskRequest) -> dict:
 
 
 def _replay(req: AskRequest) -> dict:
-    # ponytail: Task 9 menambah /replay/summary; sementara ringkasan model saja.
-    return _model(req)
+    out = _model(req)
+    if "error" in out:
+        return out
+    s = replay.summary_for(req.model_id)
+    t = actions.triage_summary_for(req.model_id)
+    hours = s.duration_s / 3600
+    out["replay"] = {"alarms": s.alarms, "false_alarms": s.false_alarms, "duration_s": _r(s.duration_s, 1),
+                     "false_alarms_per_hour": _r(s.false_alarms / hours, 1) if hours else None}
+    out["attack_caught"] = {c.cls: {"n": c.n, "caught": c.caught, "missed": c.missed} for c in s.per_class if c.missed}
+    out["triage"] = {"true_alarm": t.true_alarm, "false_alarm": t.false_alarm, "unsure": t.unsure}
+    return out
 
 
 def _check(req: AskRequest) -> dict:

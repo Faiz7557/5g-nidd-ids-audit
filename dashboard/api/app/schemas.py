@@ -218,3 +218,83 @@ class AskResponse(BaseModel):
     source: Literal["openai", "template"]
     reason: str | None
     facts: list[str]
+
+
+# --- Task 9: replay, triase, sign-off (05 4.5) ---
+class ReplayRow(BaseModel):
+    id: int
+    t: float
+    cls: str
+    pred: str
+    score: float
+    alarm: bool
+    correct: bool
+    src: str
+    dst: str
+    proto: str | None
+    state: str | None
+    sttl: float | None
+
+
+class ReplayStream(BaseModel):
+    model_id: str
+    test_bs: int
+    total: int
+    duration_s: float
+    next_cursor: int | None
+    rows: list[ReplayRow]
+
+
+class ReplayClass(BaseModel):
+    cls: str
+    n: int
+    caught: int
+    missed: int
+
+
+class ReplaySummary(BaseModel):
+    per_class: list[ReplayClass]
+    alarms: int
+    false_alarms: int
+    duration_s: float
+
+
+class TriageIn(BaseModel):
+    model_id: str = Field(max_length=80)
+    row_id: int
+    verdict: Literal["true_alarm", "false_alarm", "unsure"]
+    note: str | None = Field(None, max_length=500)
+
+
+class TriageLast(BaseModel):
+    row_id: int
+    verdict: str
+    role: str
+    created_at: str
+
+
+class TriageSummary(BaseModel):
+    true_alarm: int
+    false_alarm: int
+    unsure: int
+    last: list[TriageLast]
+
+
+class SignoffIn(BaseModel):
+    config_key: str = Field(max_length=40)
+    budget: float = Field(ge=1, le=100)
+    decision: Literal["approve_pilot", "validate_locally", "reject"]
+    note: str | None = Field(None, max_length=500)
+
+
+class SignoffOut(BaseModel):
+    decision: str
+    verdict_at_signoff: str
+    budget: float
+    note: str | None
+    role: str
+    created_at: str
+
+
+class Created(BaseModel):
+    id: int
