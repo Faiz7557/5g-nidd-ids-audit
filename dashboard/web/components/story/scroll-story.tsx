@@ -491,7 +491,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
       <style>{STORY_CSS}</style>
 
       {/* anchors for #reported ... #ttl, placed where each scene is on screen (units of one screen) */}
-      <section className="ns-trackA" aria-label={t("Score ladder, story mode", "Tangga skor, mode cerita")}>
+      <section className="ns-trackA" data-tour="ladder" aria-label={t("Score ladder, story mode", "Tangga skor, mode cerita")}>
         {[["reported", 0], ["leak", 0.7], ["labels", 1.1], ["clean", 2.6], ["site", 4.4]].map(([id, u]) => (
           <span key={id} id={id as string} className="ns-anchor" style={{ top: `calc(var(--ns-h) * ${u})` }} />
         ))}
@@ -645,7 +645,7 @@ export function ScrollStory({ model: M, lang }: { model: StoryModel; lang: Lang 
         </div>
       </section>
 
-      <section className="ns-trackC">
+      <section className="ns-trackC" data-tour="verdicts">
         <div className="ns-stageC">
           <span className="ns-ring ns-ringC" style={{ ["--i" as string]: 1 } as React.CSSProperties} />
           <h2 className="ns-nhead">

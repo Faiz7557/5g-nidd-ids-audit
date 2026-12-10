@@ -121,7 +121,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
     <div className="flex flex-col gap-8">
       <WordReveal as="h1" text={title} />
 
-      <section aria-label={t("Filters", "Filter")} className={`${card} flex flex-col gap-3`}>
+      <section data-tour="filters" aria-label={t("Filters", "Filter")} className={`${card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="w-24 text-[12.5px] font-semibold text-ink-3">{t("Source", "Sumber")}</span>
           {SOURCES.map(([v, en, id]) => {
@@ -158,7 +158,7 @@ export function EvidenceView({ data, active }: { data: EvidenceData | null; acti
         ))}
       </section>
 
-      <section id="configs" aria-label={t("Configurations", "Konfigurasi")} className={card}>
+      <section id="configs" data-tour="table" aria-label={t("Configurations", "Konfigurasi")} className={card}>
         <p className="m-0 mb-3 text-sm text-ink-2" data-testid="cfg-count">
           {fmt(rows.length, { digits: 0, lang })} {t("configurations shown", "konfigurasi tampil")}
         </p>

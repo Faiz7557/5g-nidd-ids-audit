@@ -43,9 +43,11 @@ test.describe("replay NOC", () => {
     await expect(w.getByTestId("syn-missed")).toHaveText(new Intl.NumberFormat("id-ID").format(syn));
   });
 
-  test("operator can mark an alarm false and the triage summary goes up by 1", async ({ page }) => {
+  // Triage is upserted per (model, row, role) and desktop + mobile share one API (fresh app.db per run, see
+  // playwright.config.ts). Each project triages as its own role so its click always inserts a new row.
+  test("operator can mark an alarm false and the triage summary goes up by 1", async ({ page }, info) => {
     await page.goto("/replay");
-    await role(page, "operator");
+    await role(page, info.project.name === "mobile" ? "analyst" : "operator");
     await page.reload();
     await fast(page);
     await page.getByRole("button", { name: /Jeda|Pause/ }).click();

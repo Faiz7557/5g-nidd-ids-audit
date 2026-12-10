@@ -80,7 +80,7 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
           </button>
         </div>
       </div>
-      <div className="flex flex-col gap-3">
+      <div data-tour="ladder" className="flex flex-col gap-3">
         {illusion.steps.map((s, i) => {
           const sum = stepSummary(s, lang);
           const spec = chartSpec(s, lang);
@@ -107,7 +107,7 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
                     ) : null}
                     {spec && <Chart spec={spec} />}
                     {href && (
-                      <Link href={href} data-testid={`evidence-${s.id}`} className="w-fit text-sm font-semibold text-ink underline underline-offset-4">
+                      <Link href={href} data-testid={`evidence-${s.id}`} data-tour={i === 0 ? "evidence-link" : undefined}className="w-fit text-sm font-semibold text-ink underline underline-offset-4">
                         {t("See evidence", "Lihat bukti")}: <span className="num">{sum.value}</span>
                       </Link>
                     )}
@@ -119,7 +119,7 @@ export function CardsMode({ illusion, model: M, lang }: { illusion: IllusionData
         })}
       </div>
 
-      <section aria-label={t("Verdict", "Vonis")} data-testid="story-verdict" className="rounded-card border border-line bg-panel p-4 shadow-(--shadow-card)">
+      <section aria-label={t("Verdict", "Vonis")} data-testid="story-verdict" data-tour="verdicts"className="rounded-card border border-line bg-panel p-4 shadow-(--shadow-card)">
         <p className="m-0 mb-3 text-[18px] font-medium tracking-[-0.02em]">{M.verdictHead.map((s) => s.s).join(" ")}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           {M.notes.map((n) => (

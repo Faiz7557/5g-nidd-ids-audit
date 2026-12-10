@@ -97,7 +97,7 @@ export function RunView({ data, runKey, row }: { data: RunData | null; runKey: s
       )}
 
       {confusion && (
-        <section id="confusion" className={card}>
+        <section id="confusion" data-tour="cm" className={card}>
           <h2 className={h2}>{t("Confusion matrix", "Matriks kebingungan")}</h2>
           <ConfusionGrid labels={confusion.labels} cm={confusion.cm} highlightRow={hi >= 0 ? hi : undefined} />
         </section>

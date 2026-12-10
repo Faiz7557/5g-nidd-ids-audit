@@ -6,6 +6,7 @@ import { api, API_BASE } from "@/lib/api";
 import { cfg, type Cfg } from "@/lib/cfg";
 import { fmt } from "@/lib/format";
 import { t, useLang } from "@/lib/i18n";
+import { gateLabel } from "@/lib/names";
 import { AttackBar } from "@/components/attack-bar";
 import { GateRow } from "@/components/gate-row";
 import { SegmentedControl, type SegOption } from "@/components/segmented-control";
@@ -54,13 +55,6 @@ export interface Readiness {
 }
 
 const MODELS = { dt: "Decision Tree", rf: "Random Forest", xgb: "XGBoost" } as const;
-const GATE_NAME: Record<string, [string, string]> = {
-  G1: ["Position leak", "Bocoran posisi"],
-  G2: ["Label integrity", "Integritas label"],
-  G3: ["Evaluation unit", "Unit evaluasi"],
-  G4: ["Site move", "Pindah BS"],
-  G5: ["TTL shortcut", "Jalan pintas TTL"],
-};
 const CLASS_NAME: Record<string, string> = {
   SYNFlood: "SYN Flood",
   HTTPFlood: "HTTP Flood",
@@ -286,7 +280,7 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
               {a.gates.map((g) => (
                 <GateRow
                   key={g.id}
-                  gate={`${g.id} ${GATE_NAME[g.id]?.[lang === "en" ? 0 : 1] ?? ""}`}
+                  gate={gateLabel(g.id, lang)}
                   status={g.status as Status}
                   why={g.why[lang]}
                   evidenceHref={g.evidence.run_key ? `/evidence/${encodeURIComponent(g.evidence.run_key)}` : `/trust#${g.evidence.finding}`}

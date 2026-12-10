@@ -61,7 +61,7 @@ export function TrustView({ data }: { data: TrustData | null }) {
       <WordReveal as="h1" text={title} />
 
       {/* T-B: source_path may carry a section suffix ("file.txt §1"), the link takes the file part only. */}
-      <section aria-label={t("Findings", "Temuan")} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section data-tour="findings" aria-label={t("Findings", "Temuan")} className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {findings.map((f) => (
           <div key={f.id} id={f.id} className="flex flex-col gap-2 scroll-mt-24">
             <FindingCard finding={f} logHref={`${REPO_URL}/blob/main/${f.source_path.split(" ")[0]}`} />
@@ -77,7 +77,7 @@ export function TrustView({ data }: { data: TrustData | null }) {
         ))}
       </section>
 
-      <section id="protocol" data-testid="protocol" className={`${card} scroll-mt-24`}>
+      <section id="protocol" data-tour="protocol" data-testid="protocol" className={`${card} scroll-mt-24`}>
         <h2 className={h2}>{t("6-step protocol", "Protokol 6 langkah")}</h2>
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {protocol.map((s) => (
@@ -97,7 +97,7 @@ export function TrustView({ data }: { data: TrustData | null }) {
         </ol>
       </section>
 
-      <section id="pitfalls" className={`${card} scroll-mt-24`}>
+      <section id="pitfalls" data-tour="pitfalls" className={`${card} scroll-mt-24`}>
         <h2 className={h2}>{t("Pitfall checklist", "Checklist pitfall")}</h2>
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {pitfalls.map((p) => {

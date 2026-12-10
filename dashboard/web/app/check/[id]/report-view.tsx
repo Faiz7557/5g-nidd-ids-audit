@@ -8,6 +8,7 @@ import { VerdictBanner } from "@/components/verdict-banner";
 import { ApiError, api } from "@/lib/api";
 import { fmt } from "@/lib/format";
 import { t, useLang } from "@/lib/i18n";
+import { gateLabel } from "@/lib/names";
 import type { Status } from "@/components/status-chip";
 
 type Bi = { id: string; en: string };
@@ -38,16 +39,6 @@ const STEP_LABEL: Record<string, [string, string]> = {
   checks: ["Traps checked", "Jebakan dicek"],
   predict: ["Predicted", "Diprediksi"],
   done: ["Done", "Selesai"],
-};
-const NAMES: Record<string, [string, string]> = {
-  U1: ["Columns", "Kolom"],
-  U2: ["Position markers", "Penanda posisi"],
-  U3: ["Labels", "Label"],
-  U4: ["Conflicting patterns", "Pola bertentangan"],
-  U5: ["Duplicate patterns", "Pola ganda"],
-  U6: ["Rows per flow", "Baris per flow"],
-  U7: ["TTL shortcut", "Jalan pintas TTL"],
-  U8: ["Target without Benign", "Tujuan tanpa Benign"],
 };
 
 export function ReportView({ id }: { id: string }) {
@@ -144,14 +135,14 @@ export function ReportView({ id }: { id: string }) {
 
           <section aria-label={t("Data checks", "Cek data")} className="rounded-card border border-line bg-panel px-4 shadow-(--shadow-card)">
             {r.checks.map((k) => (
-              <GateRow key={k.id} gate={`${k.id} ${NAMES[k.id] ? t(...NAMES[k.id]) : ""}`.trim()} status={k.status} why={k.why[lang]} evidenceHref="/trust" />
+              <GateRow key={k.id} gate={gateLabel(k.id, lang)} status={k.status} why={k.why[lang]} evidenceHref="/trust" />
             ))}
           </section>
 
           {r.gates.length > 0 && (
             <section aria-label={t("Readiness gates", "Gate kesiapan")} className="rounded-card border border-line bg-panel px-4 shadow-(--shadow-card)">
               {r.gates.map((g) => (
-                <GateRow key={g.id} gate={g.id} status={g.status} why={g.why[lang]} evidenceHref="/evidence" />
+                <GateRow key={g.id} gate={gateLabel(g.id, lang)}status={g.status} why={g.why[lang]} evidenceHref="/evidence" />
               ))}
             </section>
           )}

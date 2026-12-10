@@ -20,6 +20,13 @@ test("tour stays off under automation by default", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: /Tur terpandu|Guided tour/ })).toBeHidden();
 });
 
+test("menu item 'Tur halaman' opens the tour", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Lainnya|More/ }).click();
+  await page.getByRole("button", { name: /Tur halaman|Page tour/ }).click();
+  await expect(page.getByRole("dialog", { name: /Tur terpandu|Guided tour/ })).toBeVisible();
+});
+
 for (const path of ["/", "/illusion", "/trust", "/replay", "/check", "/evidence"]) {
   test(`no horizontal scroll at ${path}`, async ({ page, request }) => {
     const r = await request.get(path);

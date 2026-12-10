@@ -368,7 +368,7 @@ export function Player({ initial }: { initial?: string }) {
           <section data-tour="replay-missed" data-testid="missed" className={card}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="m-0 text-lg font-semibold">{t("Attacks missed", "Serangan lolos")}</h2>
-              <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-2">
+              <label data-tour="ttl-toggle" className="flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-2">
                 <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
                 {t("Compare with and without TTL/hop", "Bandingkan dengan dan tanpa TTL/hop")}
               </label>

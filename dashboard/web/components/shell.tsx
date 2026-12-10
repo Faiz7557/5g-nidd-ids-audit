@@ -25,17 +25,28 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, WifiOff, X } from "lucide-react";
 import { BRAND, REPO_URL } from "@/lib/brand";
 import { t, useLang } from "@/lib/i18n";
 import { AskPanel, AskProvider, useAsk } from "./ask-panel";
 import { Pill } from "./pill";
 import { Search } from "./search";
 import { StatusChip } from "./status-chip";
+import { TOUR_EVENT } from "./tour";
 import { WakeBanner } from "./wake-banner";
+
+const onlineSub = (cb: () => void) => {
+  addEventListener("online", cb);
+  addEventListener("offline", cb);
+  return () => {
+    removeEventListener("online", cb);
+    removeEventListener("offline", cb);
+  };
+};
+const useOnline = () => useSyncExternalStore(onlineSub, () => navigator.onLine, () => true);
 
 /** localStorage key the Kesiapan page (Task 14) writes: JSON {verdict, model, q}. */
 export const LAST_VERDICT_KEY = "nidd.lastVerdict";
@@ -101,6 +112,7 @@ function ShellInner({ children }: { children: ReactNode }) {
   const nav = useRef<HTMLElement>(null);
   const [more, setMore] = useState(false);
   const [last, setLast] = useState<Last | null>(null);
+  const online = useOnline();
 
   // Staggered entrance (04 §8): 60 ms apart, once per load.
   useEffect(() => {
@@ -153,6 +165,12 @@ function ShellInner({ children }: { children: ReactNode }) {
             ))}
           </div>
           <div className="gf-right">
+            {!online && (
+              <span role="status" data-testid="offline-chip" className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-panel px-3 text-[12.5px] font-semibold text-ink">
+                <WifiOff size={14} aria-hidden="true" />
+                {t("Offline", "Offline")}
+              </span>
+            )}
             {lv && last && (
               <Link className="hidden no-underline lg:inline-flex" href={`/?${last.q}`} data-n="7" data-testid="last-verdict">
                 <StatusChip status={last.verdict} label={`${lang === "en" ? lv.en : lv.id} · ${last.model.toUpperCase()}`} />
@@ -177,7 +195,7 @@ function ShellInner({ children }: { children: ReactNode }) {
           </div>
         </nav>
         {more && (
-          <div className="gf-panel" role="dialog" aria-label="Menu">
+          <div className="gf-panel" style={{ position: "fixed" }} role="dialog" aria-label="Menu">
             <button type="button" className="gf-panel-x" aria-label={t("Close", "Tutup")} onClick={() => setMore(false)}>
               <X size={18} aria-hidden="true" />
             </button>
@@ -186,6 +204,17 @@ function ShellInner({ children }: { children: ReactNode }) {
                 {lang === "en" ? l.en : l.id}
               </Link>
             ))}
+            <button
+              type="button"
+              data-testid="tour-menu"
+              className="flex min-h-11 items-center px-2 text-left text-ink-3"
+              onClick={() => {
+                setMore(false);
+                dispatchEvent(new Event(TOUR_EVENT));
+              }}
+            >
+              {t("Page tour", "Tur halaman")}
+            </button>
             <RoleSelect />
           </div>
         )}

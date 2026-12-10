@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // The Python API is optional: set E2E_API=1 to start it (needed from Task 14 on).
@@ -36,9 +38,10 @@ export default defineConfig({
           {
             command: `python -m uvicorn api.app.main:app --port ${apiPort}`,
             cwd: "..",
-            env: { CORS_ORIGINS: `http://localhost:${webPort}` },
+            // Fresh app.db per run: triage/sign-off rows from earlier runs must not leak into the counts.
+            env: { CORS_ORIGINS: `http://localhost:${webPort}`, APP_DB: join(tmpdir(), `nidd-e2e-${process.pid}-${Date.now()}.db`) },
             url: `${apiUrl}/health`,
-            reuseExistingServer: !prod,
+            reuseExistingServer: false,
           },
         ]
       : []),
