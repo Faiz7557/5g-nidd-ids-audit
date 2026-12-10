@@ -298,3 +298,18 @@ class SignoffOut(BaseModel):
 
 class Created(BaseModel):
     id: int
+
+
+class CheckCreated(BaseModel):
+    id: str
+
+
+class CheckStatus(BaseModel):
+    id: str
+    status: str
+    step: str
+    error: dict | None
+    filename: str
+    rows: int | None
+    model_id: str
+    report: dict | None

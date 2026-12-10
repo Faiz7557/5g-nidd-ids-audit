@@ -31,6 +31,7 @@ class Settings:
     nidd_db: str = str(DASH / "artifacts" / "nidd.db")
     app_db: str = ""
     models_dir: str = str(DASH / "artifacts" / "models")
+    upload_dir: str = str(Path(tempfile.gettempdir()) / "nidd-uploads")
     max_upload_mb: int = 50
     max_rows: int = 300_000
     rate_upload: int = 5
@@ -50,4 +51,5 @@ def get() -> Settings:
         nidd_db=e("NIDD_DB") or Settings.nidd_db,
         app_db=e("APP_DB") or _app_db(),
         models_dir=e("MODELS_DIR") or Settings.models_dir,
+        upload_dir=e("UPLOAD_DIR") or Settings.upload_dir,
     )

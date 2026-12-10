@@ -96,7 +96,10 @@ def _check(req: AskRequest) -> dict:
     rep = json.loads(r["report"]) if r["report"] else {}
     rep.pop("filename", None)
     flat = {k: _r(v) for k, v in rep.items() if isinstance(v, (str, int, float, bool)) or v is None}
-    return {"check": {"status": r["status"], "rows": r["rows"], **flat}}
+    m = rep.get("metrics") or {}
+    extra = {"checks": {c["id"]: c["status"] for c in rep.get("checks", [])},
+             "metrics": {k: _r(m.get(k)) for k in ("macro_f1", "fpr", "flow_macro_f1")}} if m else {}
+    return {"check": {"status": r["status"], "rows": r["rows"], **flat, **extra}}
 
 
 _PAGES = {"readiness": _readiness, "illusion": _illusion, "trust": _trust, "replay": _replay,
