@@ -56,3 +56,11 @@ function key(c: Cfg): string {
 }
 
 export const cfg = { parse, toQuery, key };
+
+// source: 02_TRD §5.6 (Tabel 5.1 paper v2): [model, feat, data, train_bs], target 9c.
+export const PARITY_16: [Cfg["model"], Cfg["feat"], Cfg["data"], Cfg["train_bs"]][] = [
+  ["xgb", "F1", "A", 1], ["xgb", "F1", "A", 2], ["xgb", "F2", "A", 1], ["xgb", "F2", "A", 2],
+  ["dt", "F2", "B", 1], ["dt", "F2", "B", 2], ["rf", "F2", "B", 1], ["rf", "F2", "B", 2],
+  ["xgb", "F2", "B", 1], ["xgb", "F2", "B", 2], ["xgb", "F1", "B", 1], ["xgb", "F1", "B", 2],
+  ["xgb", "F3", "B", 1], ["xgb", "F3", "B", 2], ["xgb", "Fsrc", "B", 1], ["xgb", "Fsrc", "B", 2],
+];

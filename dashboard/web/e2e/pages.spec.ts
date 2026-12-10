@@ -32,3 +32,55 @@ test("segmented control moves with arrow keys and skips disabled", async ({ page
   await page.keyboard.press("ArrowRight"); // C is disabled, wraps to A
   await expect(page.getByRole("radio", { name: "A" })).toBeChecked();
 });
+
+test.describe("evidence and model cards", () => {
+  test.skip(!process.env.E2E_API, "needs the Python API (E2E_API=1)");
+  const api = `http://localhost:${process.env.E2E_PROD ? 8100 : 8000}`;
+  const rows = (page: import("@playwright/test").Page, id = "cfg-row") => page.locator(`[data-testid=${id}]:visible`);
+  const KEY = encodeURIComponent("B|F2|P3b|0|rf|9c");
+
+  test("filter reduces rows, row click opens the run, no table at 375 px", async ({ page }) => {
+    await page.goto("/evidence");
+    const all = await rows(page).count();
+    await page.goto("/evidence?scen=P3b&data=B");
+    const some = await rows(page).count();
+    expect(some).toBeGreaterThan(0);
+    expect(some).toBeLessThan(all);
+    const mobile = (page.viewportSize()?.width ?? 1000) < 500;
+    if (mobile) await rows(page).first().getByRole("link").click();
+    else await rows(page).first().click({ position: { x: 5, y: 5 } }); // the row itself, not the link
+    await expect(page).toHaveURL(/\/evidence\/B%7C|\/evidence\/B\|/);
+    if (mobile) {
+      await page.goto("/evidence");
+      await expect(page.locator("table:visible")).toHaveCount(0);
+    }
+  });
+
+  test("run with a confusion matrix shows a 9 x 9 grid and highlights ?row", async ({ page }) => {
+    await page.goto(`/evidence/${encodeURIComponent("B|F2|P3b|0|xgb|9c")}?row=SYNFlood`);
+    const grid = page.getByTestId("confusion-grid");
+    await expect(grid.locator("tbody tr")).toHaveCount(9);
+    await expect(grid.locator("tbody tr").first().locator("td")).toHaveCount(9);
+    await expect(grid.getByRole("rowheader", { name: "SYNFlood" })).toHaveClass(/font-bold/);
+  });
+
+  test("run detail lists 3 values per seed", async ({ page }) => {
+    await page.goto(`/evidence/${KEY}`);
+    await expect(page.getByTestId("seed")).toHaveCount(3);
+  });
+
+  test("#verdicts has 16 rows and no Ready verdict", async ({ page }) => {
+    await page.goto("/evidence#verdicts");
+    await expect(rows(page, "verdict-row")).toHaveCount(16);
+    await expect(page.locator("#verdicts [data-status=ready]")).toHaveCount(0);
+  });
+
+  test("model card names evasion under known weaknesses", async ({ page, request }) => {
+    const list = await (await request.get(`${api}/models`)).json();
+    test.skip(!list.length, "/models is empty");
+    await page.goto(`/models/${list[0].id}`);
+    const sec = page.locator("#weaknesses");
+    await expect(sec.getByRole("heading")).toContainText(/Kelemahan yang diketahui|Known weaknesses/);
+    await expect(sec).toContainText(/evasion/i);
+  });
+});
