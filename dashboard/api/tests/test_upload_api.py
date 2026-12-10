@@ -35,3 +35,9 @@ def test_upload_rate_limit(client, settings_override):
     settings_override(rate_upload=2)
     for _ in range(2): client.post("/check/sample/1?model_id=xgb-F3-bs2")
     assert client.post("/check/sample/1?model_id=xgb-F3-bs2").status_code == 429
+
+
+def test_oversize_rejected_before_handler(client, settings_override):
+    settings_override(max_upload_mb=1)
+    r = client.post("/check", files={"file": ("a.csv", b"x" * (2 * 2**20))}, data={"model_id": "nope"})
+    assert r.status_code == 413  # handler would answer 422 for the bad model_id

@@ -33,6 +33,17 @@ for r in (meta, readiness, evidence, audit, models, ai, replay, actions, check):
     app.include_router(r.router)
 
 
+@app.middleware("http")
+async def _upload_size(request, call_next):
+    """Tolak upload besar sebelum Starlette men-spool multipart (02 7). Tanpa Content-Length: save_stream tetap membatasi."""
+    if request.method == "POST" and request.url.path == "/check":
+        n = request.headers.get("content-length", "")
+        mb = app.dependency_overrides.get(settings.get, settings.get)().max_upload_mb
+        if n.isdigit() and int(n) > mb * 2**20 + 2**16:  # + ruang header multipart
+            return _err(413, "too_large", f"File melebihi {mb} MB.", f"File is larger than {mb} MB.")
+    return await call_next(request)
+
+
 @app.exception_handler(HTTPException)
 async def _http(_, exc: HTTPException):
     d = exc.detail
