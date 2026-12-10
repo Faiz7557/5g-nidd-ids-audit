@@ -87,3 +87,33 @@ test("last verdict is stored for the nav chip", async ({ page }) => {
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("nidd.lastVerdict") ?? "{}")))
     .toMatchObject({ verdict: "not_ready", model: "xgb" });
 });
+
+test.describe("sign-off and report (needs the API)", () => {
+  test.skip(!process.env.E2E_API, "needs the Python API (E2E_API=1)");
+
+  test("manager records a decision and the history shows the verdict", async ({ page }, info) => {
+    const note = `cek ${info.project.name} ${Date.now()}`;
+    await page.goto("/");
+    const box = page.getByTestId("signoff");
+    await expect(box.getByText("Demo")).toBeVisible();
+    await box.getByRole("textbox").fill(note);
+    await box.getByRole("button", { name: "Minta validasi lokal" }).click();
+    const hist = page.getByTestId("signoff-history");
+    await expect(hist).toContainText(note);
+    await expect(hist.locator("li").filter({ hasText: note })).toContainText("Tidak siap");
+  });
+
+  test("operator sees the history but no decision buttons", async ({ page, context }) => {
+    await context.addCookies([{ name: "role", value: "operator", url: "http://localhost:3000" }]);
+    await page.goto("/");
+    await expect(page.getByTestId("signoff")).toContainText("Hanya Manager");
+    await expect(page.getByTestId("signoff").getByRole("button")).toHaveCount(0);
+  });
+
+  test("download JSON names the file after the cross key", async ({ page }) => {
+    await page.goto("/");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-json").click()]);
+    expect(dl.suggestedFilename()).toMatch(/^nidd-readiness-.*\.json$/);
+    expect(dl.suggestedFilename()).toContain("xgb");
+  });
+});

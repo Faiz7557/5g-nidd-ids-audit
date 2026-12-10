@@ -18,6 +18,7 @@ import { StatusChip, type Status } from "@/components/status-chip";
 import { VerdictBanner } from "@/components/verdict-banner";
 import { WordReveal } from "@/components/word-reveal";
 import { LAST_VERDICT_KEY } from "@/components/shell";
+import { Signoff } from "./signoff";
 
 type Bi = { id: string; en: string };
 type Verdict = "ready" | "validate" | "not_ready";
@@ -172,6 +173,17 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
   const q = cfg.toQuery({ ...cur, budget: b });
   const k = a?.kpis;
   const alarm = k?.false_alarms_per_hour_flow;
+  const download = () => {
+    if (!a) return;
+    const report = { cfg: cur, budget: b, verdict: a.verdict, headline: a.headline, gates: a.gates, kpis: k, classes: a.classes, source_runs: [a.cross_key, a.lab_key], downloaded_at: new Date().toISOString() };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    const el = document.createElement("a");
+    el.href = url;
+    el.download = `nidd-readiness-${a.cross_key.replace(/[^\w.-]+/g, "_")}.json`;
+    el.click();
+    URL.revokeObjectURL(url);
+  };
+  const ctl = "inline-flex min-h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold md:min-h-8";
   const dataA = cur.data === "A";
 
   return (
@@ -347,6 +359,18 @@ export function ReadinessView({ initial }: { initial: Readiness | null }) {
                 : t("The limits of 1 and 100 are illustrative only.", "Batas 1 dan 100 hanya ilustrasi.")}
             </p>
           </section>
+
+          {/* R-H */}
+          <Signoff configKey={a.cross_key} budget={b} />
+
+          <div className="no-print flex flex-wrap gap-2">
+            <button type="button" data-testid="download-json" onClick={download} className={ctl}>
+              {t("Download JSON", "Unduh JSON")}
+            </button>
+            <button type="button" data-testid="print" onClick={() => window.print()} className={ctl}>
+              {t("Print", "Cetak")}
+            </button>
+          </div>
 
           {/* R-G */}
           {a.alternatives.length > 0 && (

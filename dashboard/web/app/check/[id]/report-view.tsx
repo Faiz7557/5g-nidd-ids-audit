@@ -173,7 +173,7 @@ export function ReportView({ id }: { id: string }) {
             </section>
           )}
 
-          <div>
+          <div className="no-print flex flex-wrap gap-2">
             <button
               type="button"
               data-testid="download-json"
@@ -181,6 +181,13 @@ export function ReportView({ id }: { id: string }) {
               className="inline-flex min-h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold md:min-h-8"
             >
               {t("Download JSON", "Unduh JSON")}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[44px] cursor-pointer items-center rounded-ctl border border-line-2 px-3 text-[12.5px] font-semibold md:min-h-8"
+            >
+              {t("Print", "Cetak")}
             </button>
           </div>
         </>

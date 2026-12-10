@@ -371,3 +371,22 @@ a {
     transition: none;
   }
 }
+@media print {
+  .gf-head,
+  .gf-bottom,
+  .gf-foot,
+  .fixed,
+  .no-print,
+  [data-tour="signoff"] textarea {
+    display: none !important;
+  }
+  body,
+  .gf-main {
+    background: #fff !important;
+  }
+  .gf-main * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
