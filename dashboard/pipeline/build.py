@@ -6,13 +6,13 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import audit_seed, load, paths, rates
+from . import audit_seed, live_models, load, paths, rates, replay, samples
 from .results_import import create_schema, import_results
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--skip-models", action="store_true")  # tahap model ditambah Task 4
+    ap.add_argument("--skip-models", action="store_true")  # lewati tahap 4-6
     ap.add_argument("--out", type=Path, default=paths.ARTIFACTS / "nidd.db")
     a = ap.parse_args(argv)
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -33,7 +33,14 @@ def main(argv: list[str] | None = None) -> int:
     }
     con.executemany("INSERT INTO meta VALUES (?,?)", meta.items())
     if paths.has_raw():
-        rates.write(con, rates.compute(load.read_official(paths.RAW_CSV)), "computed")
+        df = load.read_official(paths.RAW_CSV)
+        rates.write(con, rates.compute(df), "computed")
+        if not a.skip_models:
+            df_b = load.version_b(df)
+            mdir = a.out.parent / "models"
+            live_models.train_all(df_b, con, mdir)
+            replay.build(con, df_b, mdir, df_all=df)
+            samples.write(df_b, a.out.parent / "samples")
     else:
         rates.write(con, rates.FALLBACK, "fallback")
     con.commit()

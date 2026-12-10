@@ -45,6 +45,20 @@ def db_no_raw(tmp_path_factory):
 
 
 @pytest.fixture(scope="session")
+def built_full(tmp_path_factory):
+    """Build penuh (dengan model live) ke folder sementara; butuh data mentah."""
+    import sqlite3
+
+    from pipeline import build
+
+    out = tmp_path_factory.mktemp("nidd_full") / "nidd.db"
+    assert build.main(["--out", str(out)]) == 0
+    con = sqlite3.connect(out)
+    yield con
+    con.close()
+
+
+@pytest.fixture(scope="session")
 def db(tmp_path_factory):
     import sqlite3
 
