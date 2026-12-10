@@ -99,6 +99,11 @@ Pembingkaian paper v2 yang wajib diikuti di UI dan copy: penanda posisi menutupi
 | 2026-12-09 | `runs.model` tidak lagi dibatasi ke 4 model (05 §2.2) | Model zoo (14 model) akan diimpor di M3 tanpa migrasi. Spec lain untuk zoo ditunda sampai hasilnya lengkap |
 | 2026-12-10 | Zoo ditutup di 1.693 run. Sisa 504 run CPU (`knn`, `dt`, `rf`, `svm` 69) tidak dijalankan; diganti 580 run `resnet`/`tabnet`/`realmlp`/`dcnv2` (`results/model_zoo/manjar/`). `tabm` (1 run) dibuang. `dt`/`rf` di dashboard tetap dari 243 run paper | Jawaban pengguna. Bagian CPU butuh 2–3 sesi lagi (`AUDIT_model_zoo.md` §4) |
 | 2026-12-10 | Zoo masuk `nidd.db` dengan `source='zoo'` (Task 2b). Kesiapan, Ilusi, paritas, dan `meta.n_runs` hanya membaca `paper`; zoo tampil di Bukti dengan filter sumber | Keputusan Orkestrator: vonis paper (Tabel 5.1) tidak boleh berubah karena model baru; zoo tetap bisa ditelusuri |
+| 2026-12-10 | M2: label triase "Serangan nyata / Alarm palsu / Ragu" (03 §3.4 diperbarui) | Kata "Benar/Palsu" ambigu: benar soal apa |
+| 2026-12-10 | M2: vonis Cek data memakai `assess` dengan `lab=None`, jadi G4 selalu N/A dan upload paling baik "Validasi dulu". U7 hanya menilai kelas dengan ≥ 30 baris (heuristik) | Tanpa skor lab, penurunan pindah BS tidak terukur (sama dengan aturan gate N/A v2) |
+| 2026-12-10 | M2: `dt-F3-bs{1,2}` memakai setelan bawaan DT (tidak ada `tuned_params` F3 untuk DT); macro-F1 lintas BS sekitar 0,86 | Paper tidak menuning DT F3. Ditampilkan apa adanya di kartu model |
+| 2026-12-10 | M2: readiness membaca `run_summary` dengan `source='paper'` secara eksplisit; tes `test_zoo_never_reaches_readiness` | Menjaga Tabel 5.1 dari impor zoo berikutnya |
+| 2026-12-10 | M2: batas upload juga dicek dari `Content-Length` sebelum multipart di-spool; e2e memakai `app.db` sementara per run | 02 §7; triase upsert membuat tes flaky bila `app.db` persisten |
 | 2026-12-07 | Library chart: Recharts 3 → **Apache ECharts 6** (impor modular, wrapper sendiri; skill `echarts`). `ConfusionGrid` tetap CSS grid | Jawaban pengguna: semua chart app memakai ECharts. `dashboard/` belum dibuat, jadi tidak ada kode yang diganti |
 
 ## 5. Ringkasan perubahan versi 2

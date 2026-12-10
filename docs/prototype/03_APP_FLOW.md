@@ -130,9 +130,9 @@ Semua angka di I-B datang dari endpoint `/illusion` (05 §4.3). Angka kartu 1–
 | P-B | Headline berjalan | "Jam ke-{h} di BS{b}: {a} alarm, {f} di antaranya palsu. {m} serangan lolos." | |
 | P-C | 3 penghitung | Alarm per jam (berjalan) · Serangan lolos · Alarm menunggu triase | |
 | P-D | **Garis waktu** | Area chart per menit: trafik normal, serangan nyata (abu), alarm (warna status) | Arsiran pada saat serangan berlangsung |
-| P-E | **Feed alarm** | Daftar terbaru di atas: waktu, jenis tebakan, jenis sebenarnya (bila "kunci jawaban" aktif), IP termasking, tombol triase Benar / Palsu / Ragu | Triase hanya untuk peran Operator/Analyst |
+| P-E | **Feed alarm** | Daftar terbaru di atas: waktu, jenis tebakan, jenis sebenarnya (bila "kunci jawaban" aktif), IP termasking, tombol triase Serangan nyata / Alarm palsu / Ragu | Triase hanya untuk peran Operator/Analyst |
 | P-F | Serangan lolos | Daftar per jenis + contoh baris yang lolos | Toggle "pakai TTL/hop" langsung memperlihatkan dua sisi: SYN Flood yang lolos dan alarm palsu/jam, sebelum dan sesudah. Untuk model DT, catatan "efek TTL terukur kuat pada XGBoost" |
-| P-G | Ringkasan triase | Jumlah Benar/Palsu/Ragu per konfigurasi (dari `app.db`) | Tag `Demo` |
+| P-G | Ringkasan triase | Jumlah Serangan nyata / Alarm palsu / Ragu per model (dari `app.db`) | Tag `Demo` |
 
 Catatan tetap di bawah P-A: "Model demo dilatih ulang dengan seed 0 pada data B. Replay memakai sampel ±25.000 flow per BS. Angka bisa berbeda sedikit dari Bukti."
 
