@@ -39,3 +39,10 @@ def test_report_download(client):
     r = client.get("/readiness/report?model=xgb&feat=F2&data=B&train_bs=2&target=9c")
     assert r.headers["content-disposition"] == 'attachment; filename="nidd-gate-B_F2_P3b_xgb_9c.json"'
     assert r.json()["meta"]["source_sha256"] and r.json()["verdict"] == "not_ready"
+
+
+def test_zoo_never_reaches_readiness():
+    from api.app.routers.readiness import _metrics
+    from api.app import db
+    zoo = db.ro().execute("select config_key from run_summary where source='zoo' limit 1").fetchone()[0]
+    assert _metrics(zoo) is None

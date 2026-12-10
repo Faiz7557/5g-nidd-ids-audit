@@ -44,7 +44,7 @@ def cfg_q(model: Literal["dt", "rf", "xgb"], feat: Literal["F1", "F2", "F3", "Fs
 
 def _metrics(key: str) -> eng.Metrics | None:
     con = db.ro()
-    s = con.execute("select macro_f1, flow_macro_f1, fpr, flow_fpr from run_summary where config_key=?", (key,)).fetchone()
+    s = con.execute("select macro_f1, flow_macro_f1, fpr, flow_fpr from run_summary where config_key=? and source='paper'", (key,)).fetchone()  # zoo tidak ikut vonis (05 2.2)
     if s is None:
         return None
     det, rec, flow_rec, n = {}, {}, {}, {}
