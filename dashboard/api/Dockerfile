@@ -9,4 +9,5 @@ COPY pipeline/__init__.py pipeline/load.py ./pipeline/
 COPY artifacts ./artifacts
 USER app
 EXPOSE 7860
-CMD ["uvicorn", "api.app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+# --proxy-headers: rate limit per IP memakai IP klien asli di belakang proxy HF Spaces, bukan IP proxy
+CMD ["uvicorn", "api.app.main:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers", "--forwarded-allow-ips", "*"]

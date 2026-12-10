@@ -183,7 +183,13 @@ docker build -f api/Dockerfile -t nidd-api .
 docker run --rm -p 7860:7860 nidd-api
 ```
 
-Deploy: dari `dashboard/`, jalankan `python -m deploy.push_space --space <owner>/nidd-gate-api` (pasang `HF_TOKEN` sendiri). Lalu import `dashboard/web` ke Vercel dengan env `NEXT_PUBLIC_API_URL` dan `API_URL` berisi URL Space.
+Membangun ulang `dashboard/artifacts/nidd.db` (butuh data hasil langkah 6.2): `python -m pipeline.build` dari `dashboard/` (sekitar 5 menit, melatih 8 model live). `--skip-models` hanya memperbarui hasil, temuan audit, dan model zoo; model live dan replay disalin dari `nidd.db` lama.
+
+Deploy:
+1. Space Hugging Face (SDK Docker) dan token *write* dibuat sendiri. Dari `dashboard/`: `$env:HF_TOKEN="..."; python -m deploy.push_space --space <owner>/nidd-gate-api`.
+2. Di *Settings → Variables and secrets* Space: secret `OPENAI_API_KEY` (opsional) dan variabel `CORS_ORIGINS` berisi URL Vercel.
+3. Import repo di Vercel. Root Directory `dashboard/web`; env `NEXT_PUBLIC_API_URL` dan `API_URL` berisi URL Space.
+4. Cek `<URL Space>/health`, lalu buka URL Vercel.
 
 ## 7. Sitasi dataset
 
