@@ -94,10 +94,11 @@ if os.environ.get('PIPELINE_BUDGET_H'):
 FAMILY = {'majority': 'Baseline', 'random': 'Baseline', 'lr': 'Linear', 'svm': 'Linear', 'knn': 'Jarak',
           'dt': 'Pohon tunggal', 'rf': 'Bagging', 'xgb': 'Boosting', 'lgbm': 'Boosting', 'cat': 'Boosting',
           'mlp': 'Neural', 'cnn1d': 'Neural', 'cnn2d': 'Neural', 'ens': 'Ensemble',
-          'resnet': 'Neural', 'ftt': 'Neural-atensi', 'tabnet': 'Neural-atensi', 'tabpfn': 'Fondasi'}
+          'resnet': 'Neural', 'ftt': 'Neural-atensi', 'tabnet': 'Neural-atensi', 'tabpfn': 'Fondasi',
+          'tabm': 'Neural', 'realmlp': 'Neural', 'dcnv2': 'Neural'}
 BASE = ['majority', 'random']
 LEARN = ['lr', 'svm', 'knn', 'dt', 'rf', 'xgb', 'lgbm', 'cat', 'mlp', 'cnn1d', 'cnn2d', 'ens',
-         'resnet', 'ftt', 'tabnet', 'tabpfn']
+         'resnet', 'ftt', 'tabnet', 'tabpfn', 'tabm', 'realmlp', 'dcnv2']
 # Shard `tab` (deep tabular + model fondasi) ditambahkan belakangan; shard lain tidak berubah isinya, dan pembagian
 # PIPELINE_PART dihitung per model, jadi kunci run shard lama tetap sama.
 SHARDS = {'gbdt': ['xgb', 'lgbm', 'cat', 'ens'], 'nn': ['mlp', 'cnn1d', 'cnn2d'],
@@ -110,11 +111,11 @@ PART_K, PART_N = map(int, PART.split('/')) if PART else (1, 1)
 assert 1 <= PART_K <= PART_N, f'PIPELINE_PART harus k/n dengan 1 <= k <= n, bukan {PART!r}'
 TAG = {'RUN': (('custom-' + '-'.join(CUSTOM)) if CUSTOM else SHARD) + (f'-p{PART_K}of{PART_N}' if PART_N > 1 else ''),
        'TUNE': 'tune', 'ANALYZE': 'analyze'}[STAGE]
-SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens', 'resnet', 'ftt', 'tabnet'}   # tabpfn: praproses sendiri
+SCALED = {'lr', 'svm', 'knn', 'mlp', 'cnn1d', 'cnn2d', 'ens', 'resnet', 'ftt', 'tabnet', 'tabm', 'realmlp', 'dcnv2'}   # tabpfn: praproses sendiri
 REFIT = {'knn', 'tabpfn'}   # "model" = data latihnya sendiri: disimpan sebagai indeks baris latih, bukan objek model
 # Tanpa tuning: `ens` setelan tetap; `tabpfn` tanpa hyperparameter terlatih; `resnet`/`tabnet` setelan bawaan
 # (ResNet 256-128, lr 1e-3; TabNet n_d 16, lr 2e-2) dengan early stopping, agar run ringkas.
-NO_TUNE = {'ens', 'tabpfn', 'resnet', 'tabnet'}
+NO_TUNE = {'ens', 'tabpfn', 'resnet', 'tabnet', 'tabm', 'realmlp', 'dcnv2'}
 # Revisi kode yang mengubah angka, dicatat di kolom `rev` setiap run. Rev 2: `lgbm` memakai min_child_weight=1, karena
 # bawaannya (1e-3) membuat nilai daun meledak pada multikelas timpang. TUNE/ANALYZE membuang run `lgbm` rev < 2
 # (run lama tanpa kolom `rev` = rev 1).
@@ -557,9 +558,31 @@ class FTTNet(torch.nn.Module):
         return self.out(self.enc(t)[:, 0])
 
 
+class DCNv2Net(torch.nn.Module):
+    """DCNv2 (Wang dkk., 2021), susunan paralel: 3 lapis cross x0 * (W x + b) + x (interaksi fitur eksplisit) di
+    samping MLP selebar h, lalu digabung ke satu lapis keluaran."""
+
+    def __init__(self, d, k, h, p, layers=3):
+        super().__init__()
+        nn = torch.nn
+        self.cross = nn.ModuleList(nn.Linear(d, d) for _ in range(layers))
+        deep, w = [], d
+        for v in h:
+            deep += [nn.Linear(w, v), nn.BatchNorm1d(v), nn.ReLU(), nn.Dropout(p)]
+            w = v
+        self.deep = nn.Sequential(*deep)
+        self.out = nn.Linear(d + w, k)
+
+    def forward(self, x):
+        c = x
+        for layer in self.cross:
+            c = x * layer(c) + c
+        return self.out(torch.cat([c, self.deep(x)], 1))
+
+
 class TorchNet:
     """Pembungkus ala scikit-learn: early stopping pada 10% data latih (acak), Adam, cross-entropy."""
-    ARCH = {'mlp': MLPNet, 'cnn1d': CNN1DNet, 'cnn2d': CNN2DNet, 'resnet': ResNetNet, 'ftt': FTTNet}
+    ARCH = {'mlp': MLPNet, 'cnn1d': CNN1DNet, 'cnn2d': CNN2DNet, 'resnet': ResNetNet, 'ftt': FTTNet, 'dcnv2': DCNv2Net}
     chunk = 16384   # baris per potongan saat evaluasi/prediksi
 
     def __init__(self, arch, n_classes, seed, hidden='256-128', lr=1e-3, dropout=0.1, epochs=None, batch=4096):
@@ -580,9 +603,14 @@ class TorchNet:
         nv = max(2, int(n * 0.1))
         va, tr = idx[:nv], idx[nv:]
         Xt, yt = torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y, dtype=torch.long)
-        net = self.ARCH[self.arch](X.shape[1], self.k, self._h(), self.dropout).to(DEVICE)
+        if self.arch == 'tabm':
+            net = need('tabm', 'tabm').TabM.make(n_num_features=X.shape[1], d_out=self.k).to(DEVICE)
+        else:
+            net = self.ARCH[self.arch](X.shape[1], self.k, self._h(), self.dropout).to(DEVICE)
         opt = torch.optim.Adam(net.parameters(), lr=self.lr)
-        lossf = torch.nn.CrossEntropyLoss()
+        ce = torch.nn.CrossEntropyLoss()
+        # TabM mengeluarkan (baris, kepala, kelas): tiap kepala dinilai terhadap label yang sama
+        lossf = ce if self.arch != 'tabm' else lambda o, t: ce(o.flatten(0, 1), t.repeat_interleave(o.shape[1]))
         best, bad, state, self.history = np.inf, 0, None, []
         for ep in range(self.epochs):
             net.train()
@@ -681,6 +709,49 @@ class TabNetModel:
         return self.predict_proba(X).argmax(1)
 
 
+class TabMModel(TorchNet):
+    """TabM (Gorishniy dkk., 2025): ensemble MLP hemat parameter, k=32 kepala. Setelan bawaan paket `tabm`, tanpa
+    tuning; early stopping sama dengan TorchNet. Loss = rata-rata cross-entropy per kepala, prediksi = rata-rata
+    probabilitas antar-kepala."""
+
+    def __init__(self, n_classes, seed, lr=2e-3, epochs=None, batch=4096):
+        self.arch, self.k, self.seed, self.lr, self.dropout, self.hidden = 'tabm', n_classes, seed, lr, 0.1, '512'
+        self.epochs, self.batch = epochs or CFG['nn_epochs'], batch
+
+    def predict_proba(self, X):
+        self.net.to(DEVICE)
+        out = []
+        with torch.no_grad():
+            for b in range(0, len(X), self.chunk):
+                xb = torch.as_tensor(X[b:b + self.chunk], dtype=torch.float32).to(DEVICE)
+                out.append(torch.softmax(self.net(xb), -1).mean(1).cpu().numpy())
+        self.net.cpu()
+        return np.concatenate(out)
+
+
+class RealMLPModel:
+    """RealMLP-TD (Holzmueller dkk., 2024) lewat pytabkit: default hasil meta-learning, tanpa tuning. Penyimpangan dari
+    default demi waktu: batch 4096 (bukan 256) dan epoch maksimum CFG['nn_epochs']; validasi 10% data latih."""
+
+    def __init__(self, n_classes, seed, epochs=None, batch=4096):
+        self.k, self.seed = n_classes, seed
+        self.epochs, self.batch = epochs or CFG['nn_epochs'], batch
+
+    def fit(self, X, y):
+        pk = need('pytabkit', 'pytabkit')
+        self.clf = pk.RealMLP_TD_Classifier(device=DEVICE, random_state=self.seed, n_epochs=self.epochs,
+                                            batch_size=self.batch, val_fraction=0.1, verbosity=0)
+        self.clf.fit(X, y)
+        return self
+
+    def predict_proba(self, X):
+        P = np.concatenate([self.clf.predict_proba(X[b:b + 65536]) for b in range(0, len(X), 65536)])
+        return pad_proba(P, self.clf.classes_, self.k)
+
+    def predict(self, X):
+        return self.predict_proba(X).argmax(1)
+
+
 class TabPFNModel:
     """TabPFN v2 (Hollmann dkk., 2025): model fondasi in-context, bobot tidak dilatih pada data ini. Konteks latih
     dibatasi CFG['cap']['tabpfn'] baris (subsampel terstratifikasi di fit_predict, dicatat di `train_cap`)."""
@@ -735,6 +806,10 @@ def make_model(name, params, seed, n_classes):
         return TabNetModel(n_classes, seed, **params)
     if name == 'tabpfn':
         return TabPFNModel(n_classes, seed)
+    if name == 'tabm':
+        return TabMModel(n_classes, seed, **params)
+    if name == 'realmlp':
+        return RealMLPModel(n_classes, seed, **params)
     if name == 'ens':
         return VotingClassifier([
             ('lr', LogisticRegression(max_iter=300)),

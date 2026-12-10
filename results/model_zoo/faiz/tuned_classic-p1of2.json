@@ -1,0 +1,221 @@
+{
+ "dt|A|P1|9c|F0": {
+  "max_depth": null,
+  "min_samples_leaf": 1
+ },
+ "dt|A|P1|bin|F0": {
+  "max_depth": null,
+  "min_samples_leaf": 1
+ },
+ "dt|A|P1|9c|Seq": {
+  "max_depth": null,
+  "min_samples_leaf": 20
+ },
+ "dt|A|P1|bin|Seq": {
+  "max_depth": null,
+  "min_samples_leaf": 1
+ },
+ "dt|A|P1|9c|Offset": {
+  "max_depth": null,
+  "min_samples_leaf": 5
+ },
+ "dt|A|P1|bin|Offset": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "dt|A|P3a|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 5
+ },
+ "rf|A|P3a|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|A|P3b|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1
+ },
+ "rf|A|P3b|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|A|P3a|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "rf|A|P3a|9c|F2": {
+  "max_depth": null,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|A|P3b|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 1
+ },
+ "rf|A|P3b|9c|F2": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|B|P3a|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 5
+ },
+ "rf|B|P3a|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|B|P3b|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1
+ },
+ "rf|B|P3b|9c|F1": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|B|P3a|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "rf|B|P3a|9c|F2": {
+  "max_depth": null,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|B|P3b|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 1
+ },
+ "rf|B|P3b|9c|F2": {
+  "max_depth": 20,
+  "min_samples_leaf": 1,
+  "n_estimators": 100
+ },
+ "dt|A|P1|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "dt|A|P2pola|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 1
+ },
+ "dt|A|P2flow|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "dt|B|P1|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 20
+ },
+ "dt|B|P2pola|9c|F2": {
+  "max_depth": 20,
+  "min_samples_leaf": 5
+ },
+ "dt|B|P2flow|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 1
+ },
+ "dt|C|P1|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 5
+ },
+ "dt|C|P2pola|9c|F2": {
+  "max_depth": 20,
+  "min_samples_leaf": 1
+ },
+ "dt|C|P2flow|9c|F2": {
+  "max_depth": 10,
+  "min_samples_leaf": 1
+ },
+ "lr|A|P1|9c|F0": {
+  "C": 10.0
+ },
+ "lr|A|P3a|9c|F1": {
+  "C": 10.0
+ },
+ "lr|A|P1|9c|F2": {
+  "C": 10.0
+ },
+ "lr|A|P2flow|9c|F2": {
+  "C": 10.0
+ },
+ "lr|A|P3b|9c|F2": {
+  "C": 10.0
+ },
+ "lr|A|P1|bin|Offset": {
+  "C": 1.0
+ },
+ "lr|A|P1|bin|Seq": {
+  "C": 0.1
+ },
+ "lr|B|P3a|9c|F1": {
+  "C": 10.0
+ },
+ "lr|B|P1|9c|F2": {
+  "C": 10.0
+ },
+ "lr|B|P3a|bin|F2": {
+  "C": 10.0
+ },
+ "lr|B|P3b|bin|F2": {
+  "C": 10.0
+ },
+ "lr|B|P3a|bin|F3": {
+  "C": 10.0
+ },
+ "lr|B|P3b|bin|F3": {
+  "C": 10.0
+ },
+ "lr|B|P3a|9c|Fdst": {
+  "C": 10.0
+ },
+ "lr|B|P1|9c|Fsrc": {
+  "C": 10.0
+ },
+ "lr|B|P3b|9c|Fsrc": {
+  "C": 10.0
+ },
+ "lr|C|P2pola|9c|F2": {
+  "C": 10.0
+ },
+ "lr|S1|P2flow|9c|F2": {
+  "C": 1.0
+ },
+ "lr|S1|P3a|9c|F2": {
+  "C": 1.0
+ },
+ "lr|S2|P2flow|9c|F2": {
+  "C": 10.0
+ },
+ "lr|S2|P3b|9c|F2": {
+  "C": 10.0
+ },
+ "svm|A|P1|9c|F0": {
+  "C": 0.1
+ },
+ "svm|A|P3a|9c|F1": {
+  "C": 1.0
+ },
+ "svm|A|P1|9c|F2": {
+  "C": 1.0
+ },
+ "svm|A|P2flow|9c|F2": {
+  "C": 1.0
+ },
+ "svm|A|P3b|9c|F2": {
+  "C": 1.0
+ },
+ "svm|A|P1|bin|Offset": {
+  "C": 0.1
+ },
+ "svm|A|P1|bin|Seq": {
+  "C": 0.1
+ },
+ "svm|B|P3a|9c|F1": {
+  "C": 1.0
+ }
+}

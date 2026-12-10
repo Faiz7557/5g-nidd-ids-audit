@@ -115,7 +115,7 @@ Sesi yang mati di tengah jalan (error, listrik, kuota habis) juga aman. Sebuah r
 ## 5. Tahap 2: `TUNE` (E12)
 
 1. Buka `zoo-tune` dan set `STAGE = 'TUNE'`. Pakai GPU.
-2. Lampirkan **output versi terakhir semua shard** (ketiga shard, atau kelima notebook bila memakai `PIPELINE_PART`) sebagai input. Notebook memilih 2 model terbaik menurut rata-rata macro-F1 per flow pada data B, F2, BS2→BS1, 9 kelas. Untuk memaksa pilihan, tambahkan sel paling atas: `import os; os.environ['PIPELINE_TOP2'] = 'xgb,lgbm'`.
+2. Lampirkan **output versi terakhir semua shard** (ketiga shard, atau kelima notebook bila memakai `PIPELINE_PART`) sebagai input. Notebook memilih 2 model terbaik menurut rata-rata macro-F1 per flow pada data B, F2, BS2→BS1, 9 kelas. Untuk memaksa pilihan, tambahkan sel paling atas: `import os; os.environ['PIPELINE_TOP2'] = 'xgb,cat'`. Jangan pakai `lgbm` (§6.1).
 3. Save & Run All. Estafetnya sama seperti §4: lampirkan output versi terakhir `zoo-tune` sendiri. Trial yang sudah selesai disimpan di `trials_tune.jsonl`, dan studi Optuna dilanjutkan dari trial itu.
 4. Selesai bila log menulis `>>> TUNE SELESAI.`
 
@@ -130,13 +130,15 @@ os.environ['PIPELINE_MODELS'] = 'knn'          # contoh: KNN sendirian
 
 Tag shard otomatis menjadi `custom-knn`. File-nya `results_custom-knn.jsonl` dan seterusnya, dan estafetnya pakai tag yang sama. Supaya tidak ada run yang dobel, **keluarkan model itu dari shard asalnya** dengan mengisi `PIPELINE_MODELS` di notebook asal dengan sisa modelnya, misalnya `'majority,random,lr,svm,dt,rf'`. Run yang terlanjur dobel tidak merusak hasil, karena `ANALYZE` membuang duplikat menurut kunci.
 
-### 6.1 Menjalankan ulang `lgbm` (revisi kode 2, 9 Desember 2026)
+### 6.1 LightGBM dikeluarkan dari analisis (keputusan 9 Desember 2026)
 
-Di versi awal notebook, `lgbm` multikelas runtuh secara acak, dengan selisih macro-F1 antar-seed sampai 0,6 dan FPR sampai 99,9%. Penyebabnya nilai daun yang meledak (skor mentah sampai 10⁷), karena `min_sum_hessian_in_leaf` bawaan LightGBM (1e-3) terlalu longgar. Sejak revisi 2, `make_model` memakai `min_child_weight=1.0` (sama dengan bawaan XGBoost). Bukti dan angkanya ada di `AUDIT_model_zoo.md` §3.
+Di versi awal notebook, `lgbm` multikelas runtuh secara acak, dengan selisih macro-F1 antar-seed sampai 0,6 dan FPR sampai 99,9%. Penyebabnya nilai daun yang meledak (skor mentah sampai 10⁷), karena `min_sum_hessian_in_leaf` bawaan LightGBM (1e-3) terlalu longgar. Revisi kode 2 menambahkan `min_child_weight=1.0` di `make_model`. Bukti dan angkanya ada di `AUDIT_model_zoo.md` §3.
+
+**Keputusan tim: `lgbm` tidak dijalankan ulang dan tidak masuk paper.** Boosting di paper diwakili `xgb` dan `cat`.
 
 - Setiap run mencatat kolom `rev`. Run lama tidak punya kolom ini dan dianggap rev 1.
-- `TUNE` dan `ANALYZE` otomatis membuang run `lgbm` dengan rev < 2, termasuk baris explainability-nya. Shard GPU yang masih berjalan dengan kode lama tidak perlu dihentikan.
-- Jalankan ulang ke-145 run `lgbm` di notebook baru dengan sel pengaturan `PIPELINE_MODELS='lgbm'` (tag `custom-lgbm`). Lampirkan `5gnidd-hasil-v2` sebagai input. Accelerator boleh *None*, karena LightGBM di pipeline ini berjalan di CPU dan tidak memakai kuota GPU.
+- `TUNE` dan `ANALYZE` otomatis membuang semua run `lgbm` dengan rev < 2, termasuk baris explainability-nya. Semua run `lgbm` dari shard GPU termasuk rev 1, jadi `lgbm` hilang sendiri dari analisis. Shard GPU yang masih berjalan tidak perlu dihentikan.
+- **Jangan jalankan notebook `PIPELINE_MODELS='lgbm'`.** Hasil rev 2 akan otomatis dipakai lagi oleh `TUNE` dan `ANALYZE`.
 - `ANALYZE` mengambil file prediksi (`preds/*.npz`) dari folder output yang sama dengan baris hasil yang dipakai, bukan menurut urutan nama dataset.
 
 ## 7. Tahap 3: `ANALYZE`

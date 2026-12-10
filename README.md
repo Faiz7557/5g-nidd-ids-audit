@@ -1,62 +1,190 @@
-# 5G-NIDD IDS Audit · NIDD Gate
+# Kelompok 4: UAS Manajemen Jaringan
 
-Final project (UAS) for the Network Management course (Manajemen Jaringan), Program Studi Teknologi Sains Data, FTMM, Universitas Airlangga.
+## 1. Identitas kelompok
 
-**Paper:** *Beyond 99% Accuracy: A Forensic Audit of Label Integrity, Evaluation Units, and Shortcut Features in 5G Intrusion Detection Using the 5G-NIDD Dataset* (`paper/output/`).
-
-**Prototype (planned):** **NIDD Gate**, a dashboard that answers one question: *is this ML intrusion detector ready to be deployed at another cell site?* Planning documents are in [`docs/prototype/`](docs/prototype/README.md).
-
-## Key findings (final Kaggle run, 243 runs)
-
-| Finding | Number |
+| | |
 |---|---|
-| Position markers leak labels | Decision Tree on `Seq` + `Offset` only: 98.12% accuracy |
-| Mislabelled records | 281,529 Benign records at BS1 are copies of BS2 UDP Flood; accuracy ceiling 76.85% |
-| Rows are not flows | 88.26% of random-split test rows share a flow with training data |
-| Moving to another base station | XGBoost macro-F1 0.9964 (random) → 0.9023 (train BS2, test BS1); ranking flips DT 0.9683 > RF 0.9586 > XGB 0.9023 |
-| TTL shortcut | Binary SYN Flood detection BS2→BS1: 40.09% with TTL/hop, 99.96% without |
+| **Nomor kelompok** | 4 |
+| **Mata kuliah** | Manajemen Jaringan (UAS / Final Project) |
+| **Program studi** | Teknologi Sains Data, FTMM, Universitas Airlangga |
+| **Judul project** | *Beyond 99% Accuracy: A Forensic Audit of Label Integrity, Evaluation Units, and Shortcut Features in 5G Intrusion Detection Using the 5G-NIDD Dataset* |
+| **Prototype** | **NIDD Gate**, dashboard kesiapan deploy detektor intrusi ML ke base station lain |
 
-## Repository layout
-
-| Path | Content |
+| Nama | NIM |
 |---|---|
-| `docs/prototype/` | PRD, TRD, App Flow, Design Brief, Backend Schema, Implementation Plan (agent-driven) |
-| `paper/` | Paper generator (`paper/script/build.py`), Kaggle results, rendered output |
-| `notebook/` | Experiment pipeline notebook (Kaggle) and `results.zip` |
-| `audit_resmi_5gnidd/` | Audit scripts and logs on the official dataset |
-| `CLAUDE.md`, `.claude/agents/` | Orchestration setup for Claude Code (Opus orchestrator, Sonnet executor, Haiku light tasks) |
+| Arya Putra Permana | 164231106 |
+| Bunga Amanda Aurora | 164231098 |
+| Faiz Iqbal I'tishom | 164231059 |
+| Muhammad Firdaus | 164241030 |
+| Ryan Zufar Ahmadi | 164231096 |
 
-## Data
+## 2. Ringkasan temuan (run final Kaggle, 243 run)
 
-Raw data is **not** in this repository. Download the official 5G-NIDD files from Etsin (DOI [10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361](https://doi.org/10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361), CC BY 4.0) into `data/5gnidd_resmi/`. See `audit_resmi_5gnidd/00_unduh_paket_etsin.sh`.
+| Temuan | Angka |
+|---|---|
+| Penanda posisi membocorkan label | Decision Tree hanya pada `Seq` + `Offset`: akurasi 98,12% |
+| Label salah | 281.529 record Benign di BS1 adalah salinan UDP Flood BS2; batas atas akurasi 76,85% |
+| Baris bukan flow | 88,26% baris uji split acak berbagi flow dengan data latih |
+| Pindah base station | XGBoost macro-F1 0,9964 (acak) menjadi 0,9023 (latih BS2, uji BS1); peringkat berbalik DT 0,9683 > RF 0,9586 > XGB 0,9023 |
+| Shortcut TTL | Deteksi SYN Flood biner BS2→BS1: 40,09% dengan TTL/hop, 99,96% tanpa |
 
-Dataset: Samarakoon, S. et al. (2022). *5G-NIDD: A Comprehensive Network Intrusion Detection Dataset Generated over 5G Wireless Network.*
+## 3. Isi repository
 
-## Menjalankan
+| Path | Isi |
+|---|---|
+| `paper/output/` | Laporan akhir (`Paper_UAS_Manajemen_Jaringan_5G-NIDD.docx` dan `.pdf`) |
+| `paper/script/` | Generator paper (`build.py`), gambar, dan hasil Kaggle sumber angka paper (`kaggle_results/`) |
+| `notebook/` | Notebook eksperimen inti (sumber angka paper) dan notebook model zoo, beserta panduannya |
+| `notebook/results.zip` | Output lengkap run Kaggle eksperimen inti |
+| `results/model_zoo/<anggota>/` | Hasil run model zoo per anggota: metrik (`results_*.jsonl`), confusion matrix, explainability, figur. File model dan prediksi (± 2,7 GB) tidak disertakan karena terlalu besar; keduanya bisa dibuat ulang dengan notebook |
+| `audit_resmi_5gnidd/` | Skrip dan log audit data resmi (`01`–`05`) |
+| `data/5gnidd_resmi/raw/` | **Data yang digunakan**: paket zip resmi 5G-NIDD dari Etsin |
+| `dashboard/` | Prototype NIDD Gate: pipeline data (`pipeline/`), API FastAPI (`api/`), UI Next.js (`web/`), deploy (`deploy/`) |
+| `docs/prototype/` | PRD, TRD, App Flow, Design Brief, Backend Schema, Implementation Plan |
+| `*.md` di root | Catatan riset: elaborasi topik, audit data resmi, audit model zoo |
 
-Dari `dashboard/`:
+## 4. Data
 
-```bash
+Dataset: **5G-NIDD** (Samarakoon dkk., 2022), Etsin/Fairdata, DOI [10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361](https://doi.org/10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361), lisensi CC BY 4.0.
+
+Paket asli ada di `data/5gnidd_resmi/raw/`:
+
+| File | Isi setelah diekstrak |
+|---|---|
+| `pkg_fields_preserved.zip` (45 MB) | `BTS1_BTS2_fields_preserved.csv` (451 MB): data utama eksperimen, sejajar 1:1 dengan `Combined.csv` ditambah IP dan port |
+| `pkg_combined.zip` (27 MB) | `Combined.csv` (263 MB) |
+| `pkg_csv_each.zip` (41 MB) | CSV per serangan untuk BS1 dan BS2 |
+| `pkg_readme.zip` | Dokumentasi resmi dataset |
+
+CSV hasil ekstrak lebih dari 100 MB, jadi tidak di-commit. Ekstrak sendiri (langkah 6.2). Kalau paket tidak ditemukan, notebook mengunduhnya otomatis dari Etsin dan mengecek SHA-256.
+
+## 5. Library yang digunakan
+
+**Python 3.11+** (`requirements.txt` di root):
+
+| Kelompok | Library |
+|---|---|
+| Data dan statistik | numpy, pandas, scipy |
+| Machine learning klasik | scikit-learn (LR, SVM, KNN, DT, RF), xgboost, lightgbm, catboost |
+| Deep learning tabular | torch (MLP, CNN-1D/2D, ResNet, FT-Transformer, RealMLP, DCNv2), pytorch-tabnet, tabpfn |
+| Tuning dan explainability | optuna, shap |
+| Visualisasi | matplotlib |
+| Utilitas | joblib, jupytext |
+| Paper | python-docx, docx2pdf, Pillow, pymupdf |
+
+**Dashboard API** (`dashboard/requirements.txt`): fastapi, uvicorn, pydantic, python-multipart, openai, httpx, huggingface_hub, pytest, serta pandas, numpy, scikit-learn, xgboost, joblib.
+
+**Dashboard web** (`dashboard/web/package.json`, Node.js 20+): next, react, echarts, lucide-react, tailwindcss, typescript, vitest, @playwright/test.
+
+## 6. Tata cara penggunaan
+
+### 6.1 Persiapan
+
+```powershell
+git clone https://github.com/Faiz7557/UASManjarKelompok4.git
+cd UASManjarKelompok4
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn api.app.main:app --port 8000          # API, http://localhost:8000/health
-cd web && npm ci && npm run dev               # UI, http://localhost:3000
 ```
 
-Opsional: salin `dashboard/api/.env.example` ke `dashboard/api/.env` dan isi `OPENAI_API_KEY` untuk jawaban AI (tanpa key, mode templat). Jangan commit `.env`. Image Docker API (port 7860):
+### 6.2 Ekstrak data
 
-```bash
+```powershell
+Expand-Archive data/5gnidd_resmi/raw/pkg_fields_preserved.zip data/5gnidd_resmi/extract
+Expand-Archive data/5gnidd_resmi/raw/pkg_combined.zip data/5gnidd_resmi/extract
+Expand-Archive data/5gnidd_resmi/raw/pkg_csv_each.zip data/5gnidd_resmi/extract
+```
+
+Di dalamnya ada zip lagi (`BTS1_BTS2_fields_preserved.zip`, `Combined.zip`, `BS1_each_attack_csv.zip`, `BS2_each_attack_csv.zip`). Notebook bisa membaca zip bagian dalam langsung. Skrip audit butuh CSV-nya, jadi ekstrak juga zip bagian dalam ke folder `data/5gnidd_resmi/extract`.
+
+### 6.3 Notebook eksperimen inti (sumber angka paper)
+
+Cara yang dipakai tim: unggah `notebook/pipeline_eksperimen_inti.ipynb` ke Kaggle (GPU T4), tambahkan dataset 5G-NIDD sebagai input, lalu *Run All*. Output tersimpan di `/kaggle/working`.
+
+Lokal:
+
+```powershell
+$env:PIPELINE_DATA="data/5gnidd_resmi/extract"; $env:PIPELINE_MODE="SMOKE"; python notebook/pipeline_eksperimen_inti.py
+```
+
+`PIPELINE_MODE=SMOKE` adalah uji cepat dengan sampel kecil; pakai `FULL` untuk run penuh. Output ke folder `out/`.
+
+### 6.4 Notebook model zoo
+
+Panduan lengkap: `notebook/PANDUAN_MODEL_ZOO.md` dan `notebook/Tutorial_Model_Zoo.pdf`. Pekerjaan dibagi per shard lewat environment variable:
+
+```powershell
+$env:PIPELINE_DATA="data/5gnidd_resmi/extract"; $env:PIPELINE_STAGE="RUN"; $env:PIPELINE_SHARD="classic"; $env:PIPELINE_MODE="SMOKE"; python notebook/pipeline_model_zoo.py
+```
+
+| Variabel | Nilai |
+|---|---|
+| `PIPELINE_STAGE` | `RUN`, `TUNE`, `ANALYZE` |
+| `PIPELINE_SHARD` | `gbdt`, `nn`, `classic`, `gpu`, `all` |
+| `PIPELINE_MODELS` | daftar model kustom, mis. `realmlp,dcnv2` |
+| `PIPELINE_PART` | bagian shard, mis. `1/3` |
+| `PIPELINE_MODE` | `FULL` atau `SMOKE` |
+
+Output ke folder `out_zoo/`. Hasil run penuh per anggota tim ada di `results/model_zoo/`.
+
+### 6.5 Skrip audit data resmi
+
+Dari root repo, setelah langkah 6.2:
+
+```powershell
+$X="data/5gnidd_resmi/extract"
+python audit_resmi_5gnidd/01_audit_combined.py $X/Combined.csv
+python audit_resmi_5gnidd/02_cek_segmen_dan_salinan.py $X
+python audit_resmi_5gnidd/03_audit_csv_mentah.py $X
+python audit_resmi_5gnidd/04_pilot_sumber_vs_tujuan.py $X/Combined.csv audit_resmi_5gnidd/grupA_idx.npy
+python audit_resmi_5gnidd/05_struktur_flow_dan_ttl.py $X/BTS1_BTS2_fields_preserved.csv audit_resmi_5gnidd/grupA_idx.npy
+```
+
+Log hasil run tim ada di `audit_resmi_5gnidd/log/`.
+
+### 6.6 Membangun ulang paper
+
+```powershell
+cd paper/script
+pip install -r requirements.txt
+python build.py            # gambar, cek, DOCX, PDF
+python build.py --no-pdf   # hanya DOCX (kalau Microsoft Word tidak ada)
+python readiness.py        # self-check aturan vonis NIDD Gate
+```
+
+Angka paper dibaca dari `paper/script/kaggle_results/`. Jangan mengedit `paper/output/` secara manual.
+
+### 6.7 Dashboard NIDD Gate
+
+```powershell
+cd dashboard
+pip install -r requirements.txt
+uvicorn api.app.main:app --port 8000        # API: http://localhost:8000/health
+```
+
+Terminal kedua:
+
+```powershell
+cd dashboard/web
+npm ci
+npm run dev                                 # UI: http://localhost:3000
+```
+
+Opsional: salin `dashboard/api/.env.example` ke `dashboard/api/.env` dan isi `OPENAI_API_KEY` untuk jawaban AI. Tanpa key, dashboard memakai mode templat. Jangan commit `.env`.
+
+Tes: `pytest` (dari `dashboard/`), `npm test` dan `npm run test:e2e` (dari `dashboard/web/`).
+
+Docker (port 7860):
+
+```powershell
+cd dashboard
 docker build -f api/Dockerfile -t nidd-api .
 docker run --rm -p 7860:7860 nidd-api
 ```
 
-## Deploy
+Deploy: dari `dashboard/`, jalankan `python -m deploy.push_space --space <owner>/nidd-gate-api` (pasang `HF_TOKEN` sendiri). Lalu import `dashboard/web` ke Vercel dengan env `NEXT_PUBLIC_API_URL` dan `API_URL` berisi URL Space.
 
-1. Buat Space Hugging Face (SDK Docker) dan token write di <https://huggingface.co/settings/tokens>.
-2. Dari `dashboard/`: `$env:HF_TOKEN="..."; python -m deploy.push_space --space <owner>/nidd-gate-api` (tambahkan `--dry-run` untuk melihat daftar file tanpa mengunggah).
-3. Di Space: *Settings* > *Variables and secrets*, pasang secret `OPENAI_API_KEY` dan `CORS_ORIGINS` (URL Vercel).
-4. Di Vercel: import repo, Root Directory `dashboard/web`, env `NEXT_PUBLIC_API_URL` dan `API_URL` = URL Space.
-5. Cek `<API>/health`: `"ai":"openai"`.
+## 7. Sitasi dataset
 
-## Team
-
-Arya Putra Permana, Bunga Amanda Aurora, Faiz Iqbal I'tishom, Muhammad Firdaus, Ryan Zufar Ahmadi.
+Samarakoon, S. et al. (2022). *5G-NIDD: A Comprehensive Network Intrusion Detection Dataset Generated over 5G Wireless Network.* Etsin/Fairdata. https://doi.org/10.23729/e80ac9df-d9fb-47e7-8d0d-01384a415361

@@ -55,6 +55,8 @@ Setelah diperbaiki, `lgbm` setara model boosting lain di konfigurasi yang sama: 
 3. **ANALYZE wajib membuang baris `lgbm` lama.** `load_all` memakai `drop_duplicates(keep='last')` menurut urutan path file, dan `PRED_FILES` juga menimpa menurut urutan path. Akibatnya, versi lama bisa menang tergantung nama dataset. Buang `lgbm` dari tag `gpu-*` di `results`, `explain`, dan `preds`.
 4. Catat perubahan ini di `PANDUAN_MODEL_ZOO.md` dan di paper (bagian metode): "LightGBM memakai `min_child_weight=1` karena nilai bawaan runtuh pada multikelas timpang".
 
+**Keputusan koordinator (9 Desember 2026): opsi 2, `lgbm` dikeluarkan dari paper.** Rerun `custom-lgbm` tidak dijalankan. Boosting diwakili `xgb` dan `cat`. Kode tidak perlu diubah lagi: semua run `lgbm` dari shard GPU tidak punya `rev`, sehingga filter poin 3 membuang semuanya dari `TUNE` dan `ANALYZE`. Rencana run efektif menjadi 1.617 run (1.762 − 145). Pemeriksaan statis menunjukkan ANALYZE melewati model yang tidak punya hasil. Uji SMOKE end-to-end tanpa `lgbm` belum dijalankan karena RAM mesin lokal habis.
+
 ## 4. Masalah 2 (kritis untuk jadwal): bagian CPU jauh lebih lambat dari perkiraan
 
 - Panduan memperkirakan 15–25 jam per bagian CPU. Kenyataannya, sesi 1 (10,5 jam) baru menyelesaikan 29% bagian, dan isinya baru lr dan sebagian svm.
@@ -70,7 +72,7 @@ Setelah diperbaiki, `lgbm` setara model boosting lain di konfigurasi yang sama: 
 | `zoo-knn-1` | Arya | `PIPELINE_MODELS='knn'`, `PIPELINE_PART='1/2'` | 71 run knn |
 | `zoo-knn-2` | Bunga | `PIPELINE_MODELS='knn'`, `PIPELINE_PART='2/2'` | 74 run knn |
 | `zoo-dtrf` | Ryan (CPU) | `PIPELINE_MODELS='dt,rf'` | 290 run, setelan v2 dimuat |
-| `zoo-lgbm` | siapa pun (CPU) | `PIPELINE_MODELS='lgbm'` + perbaikan §3 | 145 run |
+| ~~`zoo-lgbm`~~ | dibatalkan | `lgbm` dikeluarkan (§3) | 0 run |
 
 Semua notebook baru wajib melampirkan `5gnidd-hasil-v2` sebagai input. Kalau usulan ini diambil, sisa pekerjaan CPU selesai dalam sekitar 1 sesi paralel, bukan 2–3 sesi berurutan.
 
@@ -83,9 +85,9 @@ Semua notebook baru wajib melampirkan `5gnidd-hasil-v2` sebagai input. Kalau usu
 
 ## 6. Urutan kerja agar semua hasil sinkron
 
-1. Koordinator memutuskan LightGBM (rekomendasi: opsi 1) dan pembagian CPU (§4).
-2. Perbaiki `make_model` dan filter `lgbm` lama di ANALYZE, uji dengan `SMOKE`, commit, lalu buat ulang `.ipynb`.
+1. ~~Koordinator memutuskan LightGBM~~ (sudah: `lgbm` dikeluarkan, §3). Koordinator memutuskan pembagian CPU (§4).
+2. ~~Perbaiki `make_model` dan filter `lgbm` lama di ANALYZE~~ (sudah, commit `b3fb899`).
 3. Jalankan notebook CPU tambahan. Faiz dan Firdaus melanjutkan estafet `svm`.
 4. Ryan menyimpan `gpu-p1of3` dan `gpu-p2of3` sebagai dataset `zoo-hasil-*` dan membagikannya ke Faiz.
-5. Periksa kelengkapan: setiap key dari 1.762 run ada tepat di satu hasil yang dipakai (`lgbm` dari `custom-lgbm`).
+5. Periksa kelengkapan: setiap key dari 1.617 run non-`lgbm` ada tepat di satu hasil yang dipakai.
 6. Jalankan `TUNE`, lalu `ANALYZE`.

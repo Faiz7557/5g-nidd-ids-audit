@@ -19,7 +19,7 @@ Aturan dispatch, templat prompt, dan perintah verifikasi ada di `docs/prototype/
 
 ## Larangan
 
-- Jangan commit `data/`, `Dataset/`, `Contoh Kating/`, `PPT/`, atau `.env`. Repo ini publik.
+- Jangan commit `data/` (kecuali zip resmi Etsin di `data/5gnidd_resmi/raw/`, CC BY 4.0, < 100 MB per file), `Dataset/`, `Contoh Kating/`, `PPT/`, `Result/`, atau `.env`. Repo ini publik.
 - Jangan meminta, mencetak, atau menyimpan `OPENAI_API_KEY` / `HF_TOKEN`. Pengguna memasangnya sendiri (02 §8.1).
 - Jangan memakai angka uji awal yang tidak tereproduksi (XGBoost B BS2→BS1 99,33% / 0,9686). Sumber angka: `paper/script/kaggle_results/`.
 - Jangan mengedit `paper/output/*` secara manual; paper dibangun ulang lewat `paper/script/build.py`.

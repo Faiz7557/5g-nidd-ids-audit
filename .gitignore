@@ -1,5 +1,8 @@
-# Data mentah 5G-NIDD (unduh ulang dari Etsin, file > 100 MB)
-data/
+# Data 5G-NIDD: hanya paket zip resmi Etsin (< 100 MB per file) yang di-commit; hasil ekstrak > 100 MB
+data/*
+!data/5gnidd_resmi/
+data/5gnidd_resmi/*
+!data/5gnidd_resmi/raw/
 Dataset/
 
 # Bukan milik tim / berlisensi
