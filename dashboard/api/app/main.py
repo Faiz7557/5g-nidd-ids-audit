@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import appdb, settings
-from .routers import audit, evidence, meta, models, readiness
+from .routers import ai, audit, evidence, meta, models, readiness
 
 _GENERIC = {
     404: ("not_found", "Tidak ditemukan.", "Not found."),
@@ -29,7 +29,7 @@ async def lifespan(_):
 app = FastAPI(title="NIDD Gate API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.get().cors_origins),
                    allow_methods=["*"], allow_headers=["*"])
-for r in (meta, readiness, evidence, audit, models):
+for r in (meta, readiness, evidence, audit, models, ai):
     app.include_router(r.router)
 
 

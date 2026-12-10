@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 
 class Bi(BaseModel):
@@ -190,3 +192,29 @@ class ModelDetail(BaseModel):
     weaknesses: list[Bi]
     intended_use: Bi
     not_intended: Bi
+
+
+# --- Task 11: asisten AI (05 4.7) ---
+class AskCfg(BaseModel):
+    model: Literal["dt", "rf", "xgb"]
+    feat: Literal["F1", "F2", "F3", "Fsrc", "Fdst"]
+    data: Literal["A", "B"]
+    train_bs: Literal[1, 2]
+    target: Literal["9c", "bin"]
+
+
+class AskRequest(BaseModel):
+    page: Literal["readiness", "illusion", "trust", "replay", "evidence", "check", "model"]
+    cfg: AskCfg | None = None
+    run_key: str | None = Field(None, max_length=80)
+    check_id: str | None = Field(None, max_length=80)
+    model_id: str | None = Field(None, max_length=80)
+    question: str | None = Field(None, max_length=500)
+    lang: Literal["id", "en"] = "id"
+
+
+class AskResponse(BaseModel):
+    answer: str
+    source: Literal["openai", "template"]
+    reason: str | None
+    facts: list[str]
