@@ -35,6 +35,8 @@ def test_findings(client):
     assert len(client.get("/audit/datasheet").json()) == 7
 
 
-def test_models_empty_registry(client):
-    assert client.get("/models").json() == []
-    assert client.get("/models/xgb-F3-bs2").status_code == 404
+def test_models_registry(client):
+    ids = sorted(m["id"] for m in client.get("/models").json())
+    assert ids == sorted(f"{m}-{f}-bs{b}" for m in ("dt", "xgb") for f in ("F2", "F3") for b in (1, 2))  # Task 5
+    assert client.get("/models/xgb-F3-bs2").status_code == 200
+    assert client.get("/models/svm-F2-bs1").status_code == 404
