@@ -41,6 +41,8 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 | `schema_version` | `1` | konstanta |
 | `n_runs` | `243` | hitung |
 | `n_configs` | `79` | hitung |
+| `n_runs_zoo`, `n_configs_zoo` | `1450`, `484` (contoh; dihitung saat build) | hitung, `source='zoo'` |
+| `zoo_sha256` | hash gabungan file `results/model_zoo/*/results_*.jsonl` yang diimpor | pipeline |
 | `capture_hours_bs1`, `capture_hours_bs2` | `4.38` | `rates` |
 | `benign_records_per_hour_B_bs{1,2}` | `28637.0` (BS1), `16159.0` (BS2) | `rates` |
 | `benign_flows_per_hour_B_bs{1,2}` | `1832.0` (BS1), `1134.0` (BS2) | `rates` |
@@ -49,6 +51,8 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 | `dataset_license` | `CC BY 4.0` | konstanta |
 
 ### 2.2 Hasil eksperimen
+
+**Model zoo (2026-12-10).** `pipeline/zoo_import.py` menambah run dari `results/model_zoo/*/results_*.jsonl` dengan `source='zoo'`. Aturan: buang `lgbm` dan `tabm`; buang run yang `config_key`-nya sudah ada di paper (paper menang; `xgb`/`majority` zoo identik dengan paper). Mesin readiness, `/readiness*`, `/illusion`, tes paritas, dan `meta.n_runs` hanya membaca `source='paper'`. Zoo hanya tampil di Bukti (`/evidence/*`).
 
 ```sql
 -- Satu baris per run di results.jsonl (243 baris).
@@ -67,7 +71,8 @@ CREATE TABLE runs (
   acc REAL, mcc REAL, macro_f1 REAL, macro_f1_noicmp REAL, fpr REAL, det_rate REAL,
   flow_n INTEGER, flow_macro_f1 REAL, flow_fpr REAL, flow_det_rate REAL,
   p4_frac REAL, p4_macro_f1 REAL, p4_fpr REAL,
-  raw TEXT NOT NULL                   -- baris JSON asli, untuk ketertelusuran
+  raw TEXT NOT NULL,                  -- baris JSON asli, untuk ketertelusuran
+  source TEXT NOT NULL DEFAULT 'paper' CHECK (source IN ('paper','zoo'))  -- paper = 243 run paper v2; zoo = results/model_zoo (2026-12-10)
 ) STRICT;
 CREATE INDEX ix_runs_config ON runs(config_key);
 
@@ -87,7 +92,8 @@ CREATE TABLE run_summary (
   macro_f1 REAL, macro_f1_std REAL, macro_f1_noicmp REAL, acc REAL, acc_std REAL,
   fpr REAL, fpr_std REAL, det_rate REAL,
   flow_macro_f1 REAL, flow_macro_f1_std REAL, flow_fpr REAL, flow_det_rate REAL,
-  p4_frac REAL, p4_macro_f1 REAL, fit_s REAL, pred_us_per_row REAL
+  p4_frac REAL, p4_macro_f1 REAL, fit_s REAL, pred_us_per_row REAL,
+  source TEXT NOT NULL DEFAULT 'paper' CHECK (source IN ('paper','zoo'))
 ) STRICT;
 
 CREATE TABLE run_summary_class (
@@ -349,7 +355,7 @@ Aturan umum:
 | Method & path | Respons |
 |---|---|
 | `GET /health` | `{status:"ok", built_at, schema_version, ai:"openai"\|"template", models_loaded:int, app_db:"persistent"\|"ephemeral"}` |
-| `GET /meta` | `{built_at, source_sha256, capture_hours:{bs1,bs2}, rates:{B:{bs1:{records_per_hour,flows_per_hour},bs2:{...}}}, rates_source, thresholds:object, thresholds_calibrated:false, classes:[Class], feature_sets:[FeatureSet], data_versions:[DataVersion], counts:{runs, configs}, dataset:{doi, license}}`. `thresholds` = `readiness.THRESHOLDS` apa adanya |
+| `GET /meta` | `{built_at, source_sha256, capture_hours:{bs1,bs2}, rates:{B:{bs1:{records_per_hour,flows_per_hour},bs2:{...}}}, rates_source, thresholds:object, thresholds_calibrated:false, classes:[Class], feature_sets:[FeatureSet], data_versions:[DataVersion], counts:{runs, configs, zoo_runs, zoo_configs}, dataset:{doi, license}}`. `runs`/`configs` = paper saja. `thresholds` = `readiness.THRESHOLDS` apa adanya |
 
 ### 4.2 Readiness
 
@@ -409,7 +415,7 @@ Angka gate, macro-F1, `det`/`rec`/`flow_rec` SYN Flood, `caught_in_10`, dan alar
 | Method & path | Respons |
 |---|---|
 | `GET /illusion` | `{steps:[{n:0..5, id:"reported"\|"leak"\|"labels"\|"clean"\|"site"\|"ttl", title:{id,en}, before:{label:{id,en}, value, run_key\|null}\|null, after:{label:{id,en}, value, run_key\|null}, extra:[{label:{id,en}, value, unit, run_key\|null}], unit:"acc"\|"f1"\|"pct", note:{id,en}\|null, source:"run"\|"reference", chart:{kind:"bar"\|"dot"\|"slope"\|"pair", series:[{name, points:[{x, y, run_key}]}]}\|null, finding:"F1".."F8"\|null}]}` |
-| `GET /evidence/configs?exp=&data=&feat=&scen=&model=&target=` | `[RunSummary]` (maks. 79), urut `data, feat, scen, model, target` |
+| `GET /evidence/configs?exp=&data=&feat=&scen=&model=&target=&source=` | `[RunSummary]` dengan field `source`, urut `data, feat, scen, model, target`. `source` kosong = `paper` (maks. 79); `zoo` atau `all` untuk model zoo |
 | `GET /evidence/runs/{key}` | `{run:Run, classes:[RunClass], confusion:{labels, cm}\|null, synflood:[...]\|null, tuned_params:object\|null, summary:RunSummary, seeds:[{rep, run_key, macro_f1, flow_macro_f1}]}`. `seeds` = semua run dengan `config_key` sama. `{key}` di-URL-encode (`\|` → `%7C`) |
 
 Isi `/illusion` (urutan tetap, sama dengan kartu `fig_abstract` paper):

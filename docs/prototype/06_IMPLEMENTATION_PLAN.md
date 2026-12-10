@@ -96,7 +96,7 @@ Sign-off (R-H) di Task 14 butuh endpoint Task 9. Di M1, Task 14 merender R-H han
 
 | Jalur | Task (berurutan di dalam jalur) | Boleh mulai setelah |
 |---|---|---|
-| D · Data | 1 → 2 → 3 → 4 → 5 | awal |
+| D · Data | 1 → 2 → 3 → 4 → 5 → 2b | awal |
 | E · Engine | 6 | awal (fungsi murni, tanpa DB) |
 | A · API | 7 → 8 → 9 → 10 → 11 | 7 setelah 2; 8 setelah 3 + 4 + 6; 9 dan 10 setelah 5 |
 | W · Web | 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19 → 20 → 21 | 12 dan 13 awal; 14 setelah 8 |
@@ -245,6 +245,29 @@ def test_meta(db):
 - [ ] **Step 4: Jalankan** `python -m pytest pipeline/tests -q`. Expected: lulus.
 - [ ] **Step 5: Bangun artefak** `python -m pipeline.build --skip-models`. Expected: `artifacts/nidd.db` ada, < 50 MB.
 - [ ] **Step 6: Commit** `feat(pipeline): import Kaggle results into nidd.db` (sertakan `artifacts/nidd.db`).
+
+---
+
+### Task 2b: Impor model zoo ke `nidd.db` [Sonnet] · FR-05 (ditambah 2026-12-10)
+
+**Files:**
+- Create: `dashboard/pipeline/zoo_import.py`, `dashboard/pipeline/tests/test_zoo_import.py`
+- Modify: `dashboard/pipeline/results_import.py` (kolom `source`), `dashboard/pipeline/build.py`, `dashboard/pipeline/paths.py` (`ZOO = REPO / "results" / "model_zoo"`), `dashboard/pipeline/tests/test_results_import.py`, `dashboard/api/app/routers/evidence.py`, `dashboard/api/app/routers/meta.py`, `dashboard/api/app/routers/readiness.py` dan router lain yang membaca `runs`/`run_summary` (filter `source='paper'`), `dashboard/api/app/schemas.py`, `dashboard/api/tests/test_meta.py`, `dashboard/api/tests/test_evidence_api.py`, `dashboard/artifacts/nidd.db`
+
+**Interfaces:**
+- Produces: `zoo_import.import_zoo(con, zoo_dir: Path) -> int` (jumlah run zoo). Aturan di 05 §2.2 "Model zoo".
+- Produces: `runs.source`, `run_summary.source`, meta `n_runs_zoo`, `n_configs_zoo`, `zoo_sha256`; `/meta` `counts.zoo_runs`, `counts.zoo_configs`; `/evidence/configs?source=paper|zoo|all` (default `paper`), field `source` di `RunSummary`.
+
+- [ ] **Step 1: Tulis tes gagal:**
+  - `select count(*) from runs where source='paper'` = 243, `run_summary where source='paper'` = 79 (tes lama diubah ke filter ini).
+  - Tidak ada run `lgbm`/`tabm`; tidak ada `config_key` zoo yang juga ada di paper.
+  - Run zoo `B|F2|P3b|0|ens|9c` ada; `macro_f1` sama dengan baris di `results/model_zoo/` (toleransi 1e-9).
+  - `/meta` `counts.runs` = 243, `counts.zoo_runs` > 1000; `/evidence/configs` default hanya `paper`; `?source=zoo` memuat model `resnet`; `/evidence/runs/<key zoo>` jalan.
+  - `test_parity.py` dan `test_readiness_api.py` tidak berubah dan tetap hijau.
+- [ ] **Step 2: Jalankan.** Expected: FAIL.
+- [ ] **Step 3: Implementasikan.** Baca hanya `results_*.jsonl`; urutan file diurutkan, key ganda pakai yang terakhir. `run_class` dan `run_summary_class` ikut diisi untuk run zoo. Tanpa `confusions`/`synflood` zoo (cukup `null`).
+- [ ] **Step 4: Bangun penuh** `python -m pipeline.build`, lalu `python -m pytest pipeline/tests api/tests -q`. Expected: lulus.
+- [ ] **Step 5: Commit** `feat(pipeline): import model zoo runs as source=zoo`.
 
 ---
 
