@@ -282,6 +282,7 @@ export function Player({ initial }: { initial?: string }) {
         </div>
         <p className="m-0 text-[12.5px] text-ink-3">
           {t(
+            // source: dashboard/pipeline/replay.py REPLAY_PER_BS = 25000
             "The demo model is retrained with seed 0 on data B. The replay uses a sample of about 25,000 flows per BS. Numbers can differ slightly from Evidence.",
             "Model demo dilatih ulang dengan seed 0 pada data B. Replay memakai sampel ±25.000 flow per BS. Angka bisa berbeda sedikit dari Bukti.",
           )}

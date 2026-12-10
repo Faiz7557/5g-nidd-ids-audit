@@ -47,6 +47,13 @@ def main(argv: list[str] | None = None) -> int:
             samples.write(df_b, a.out.parent / "samples")
     else:
         rates.write(con, rates.FALLBACK, "fallback")
+    if a.skip_models and a.out.exists():  # pertahankan model live dan replay dari build penuh sebelumnya
+        con.commit()
+        con.execute("ATTACH DATABASE ? AS old", (str(a.out),))
+        for t in ("model_registry", "replay_rows", "replay_preds"):
+            con.execute(f"INSERT INTO {t} SELECT * FROM old.{t}")
+        con.commit()
+        con.execute("DETACH DATABASE old")
     con.commit()
     con.close()
     os.replace(tmp, a.out)

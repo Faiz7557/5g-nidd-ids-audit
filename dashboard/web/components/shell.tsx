@@ -228,6 +228,7 @@ function ShellInner({ children }: { children: ReactNode }) {
       <footer className="gf-foot">
         <p>
           {t(
+            // source: paper/script/kaggle_results/results.jsonl (243 baris = meta.n_runs)
             "Data: 5G-NIDD (Samarakoon et al., 2022), CC BY 4.0 · Results: 243 Kaggle runs · UAS Network Management prototype, Universitas Airlangga",
             "Data: 5G-NIDD (Samarakoon dkk., 2022), CC BY 4.0 · Hasil: 243 run Kaggle · Prototipe UAS Manajemen Jaringan, Universitas Airlangga",
           )}{" "}
