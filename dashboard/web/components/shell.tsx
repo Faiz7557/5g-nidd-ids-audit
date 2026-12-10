@@ -31,7 +31,9 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BRAND, REPO_URL } from "@/lib/brand";
 import { t, useLang } from "@/lib/i18n";
+import { AskPanel, AskProvider, useAsk } from "./ask-panel";
 import { Pill } from "./pill";
+import { Search } from "./search";
 import { StatusChip } from "./status-chip";
 import { WakeBanner } from "./wake-banner";
 
@@ -84,8 +86,17 @@ function RoleSelect() {
   );
 }
 
-export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => void }) {
+export function Shell({ children }: { children: ReactNode }) {
+  return (
+    <AskProvider>
+      <ShellInner>{children}</ShellInner>
+    </AskProvider>
+  );
+}
+
+function ShellInner({ children }: { children: ReactNode }) {
   const { lang, setLang } = useLang();
+  const { setOpen, searchOpen, setSearchOpen } = useAsk();
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);
   const [more, setMore] = useState(false);
@@ -106,6 +117,17 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
       /* no stored verdict */
     }
   }, [path]);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, [setSearchOpen]);
 
   useEffect(() => setMore(false), [path]); // eslint-disable-line react-hooks/set-state-in-effect
 
@@ -147,7 +169,7 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
               <RoleSelect />
             </span>
             <span data-n="10" data-tour="ask">
-              <Pill onClick={onAsk}>{t("Ask", "Tanya")}</Pill>
+              <Pill onClick={() => setOpen(true)}>{t("Ask", "Tanya")}</Pill>
             </span>
             <button type="button" className="gf-menu-btn" data-n="11" aria-expanded={more} onClick={() => setMore(!more)}>
               <Menu size={16} aria-hidden="true" /> {t("Menu", "Menu")}
@@ -168,6 +190,8 @@ export function Shell({ children, onAsk }: { children: ReactNode; onAsk?: () => 
           </div>
         )}
       </header>
+      <AskPanel />
+      <Search open={searchOpen} onClose={() => setSearchOpen(false)} pages={LINKS} />
       <WakeBanner />
       <main className="gf-main">
         <Fragment key={lang}>{children}</Fragment>

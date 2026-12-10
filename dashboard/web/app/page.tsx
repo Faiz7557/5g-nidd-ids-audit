@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { api, ApiError } from "@/lib/api";
 import { cfg } from "@/lib/cfg";
 import type { Readiness } from "./readiness-view";
@@ -15,5 +16,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   } catch (e) {
     if (!(e instanceof ApiError)) throw e; // sleeping API: the client view keeps retrying (03 §4)
   }
-  return <ReadinessView initial={initial} />;
+  const { model, feat, data, train_bs, target } = cfg.parse(qs);
+  return (
+    <>
+      <AskContext value={{ page: "readiness", cfg: { model, feat, data, train_bs, target } }} />
+      <ReadinessView initial={initial} />
+    </>
+  );
 }

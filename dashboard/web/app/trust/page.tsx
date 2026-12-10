@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { api, ApiError } from "@/lib/api";
 import type { Finding } from "@/components/finding-card";
 import { TrustView, type TrustData } from "./trust-view";
@@ -17,5 +18,10 @@ export default async function TrustPage() {
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
   }
-  return <TrustView data={data} />;
+  return (
+    <>
+      <AskContext value={{ page: "trust" }} />
+      <TrustView data={data} />
+    </>
+  );
 }

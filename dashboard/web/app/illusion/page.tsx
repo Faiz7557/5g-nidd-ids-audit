@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { api, ApiError } from "@/lib/api";
 import type { IllusionData, VerdictCounts } from "@/components/story/story-data";
 import { Ladder } from "./ladder";
@@ -17,5 +18,10 @@ export default async function IllusionPage({ searchParams }: PageProps<"/illusio
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
   }
-  return <Ladder initial={initial} mode={sp.mode === "cards" ? "cards" : undefined} />;
+  return (
+    <>
+      <AskContext value={{ page: "illusion" }} />
+      <Ladder initial={initial} mode={sp.mode === "cards" ? "cards" : undefined} />
+    </>
+  );
 }

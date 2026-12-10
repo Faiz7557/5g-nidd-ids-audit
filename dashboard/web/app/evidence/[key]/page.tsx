@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { RunView, type RunData } from "./run-view";
@@ -13,5 +14,10 @@ export default async function RunPage({ params, searchParams }: PageProps<"/evid
     if (!(e instanceof ApiError)) throw e;
     if (e.status === 404) notFound();
   }
-  return <RunView data={data} runKey={k} row={typeof sp.row === "string" ? sp.row : undefined} />;
+  return (
+    <>
+      <AskContext value={{ page: "evidence", run_key: k }} />
+      <RunView data={data} runKey={k} row={typeof sp.row === "string" ? sp.row : undefined} />
+    </>
+  );
 }

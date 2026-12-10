@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { notFound } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { ModelView, type ModelData } from "./model-view";
@@ -11,5 +12,10 @@ export default async function ModelPage({ params }: PageProps<"/models/[id]">) {
     if (!(e instanceof ApiError)) throw e;
     if (e.status === 404) notFound();
   }
-  return <ModelView data={data} id={id} />;
+  return (
+    <>
+      <AskContext value={{ page: "model", model_id: id }} />
+      <ModelView data={data} id={id} />
+    </>
+  );
 }

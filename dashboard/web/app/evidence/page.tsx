@@ -1,3 +1,4 @@
+import { AskContext } from "@/components/ask-panel";
 import { api, ApiError } from "@/lib/api";
 import { EvidenceView, type EvidenceData } from "./evidence-view";
 
@@ -17,5 +18,10 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
   }
-  return <EvidenceView data={data} active={Object.fromEntries(qs)} />;
+  return (
+    <>
+      <AskContext value={{ page: "evidence" }} />
+      <EvidenceView data={data} active={Object.fromEntries(qs)} />
+    </>
+  );
 }
