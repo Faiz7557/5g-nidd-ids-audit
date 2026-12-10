@@ -104,6 +104,7 @@ Pembingkaian paper v2 yang wajib diikuti di UI dan copy: penanda posisi menutupi
 | 2026-12-10 | M2: `dt-F3-bs{1,2}` memakai setelan bawaan DT (tidak ada `tuned_params` F3 untuk DT); macro-F1 lintas BS sekitar 0,86 | Paper tidak menuning DT F3. Ditampilkan apa adanya di kartu model |
 | 2026-12-10 | M2: readiness membaca `run_summary` dengan `source='paper'` secara eksplisit; tes `test_zoo_never_reaches_readiness` | Menjaga Tabel 5.1 dari impor zoo berikutnya |
 | 2026-12-10 | M2: batas upload juga dicek dari `Content-Length` sebelum multipart di-spool; e2e memakai `app.db` sementara per run | 02 §7; triase upsert membuat tes flaky bila `app.db` persisten |
+| 2026-12-10 | M3 (Task 26) kode selesai: Task 1–24 + 2b selesai. Cek akhir: pytest 110, vitest 15, lint/tsc bersih, e2e dev 127 lulus (3 skip sah), e2e prod 115 lulus, NFR-02 108–128 ms, Lighthouse mobile `/` Accessibility 100, paritas 16 konfigurasi hijau, `git grep` key kosong. Celah FR-08 (panel sign-off) dan FR-16 (unduh/cetak) ditutup saat review. Sisa: Task 25 langkah akun (Docker lokal, Space, Vercel) dan gladi jalur demo 03 §6 oleh pengguna | Review Opus |
 | 2026-12-07 | Library chart: Recharts 3 → **Apache ECharts 6** (impor modular, wrapper sendiri; skill `echarts`). `ConfusionGrid` tetap CSS grid | Jawaban pengguna: semua chart app memakai ECharts. `dashboard/` belum dibuat, jadi tidak ada kode yang diganti |
 
 ## 5. Ringkasan perubahan versi 2
