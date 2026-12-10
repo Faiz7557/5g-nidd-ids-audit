@@ -23,7 +23,6 @@ export const TOUR: Record<string, TourStep[]> = {
   "/evidence": [
     { target: "filters", en: "Filter the runs", id: "Saring run" },
     { target: "table", en: "One row per configuration", id: "Satu baris per konfigurasi" },
-    { target: "cm", en: "Rows are the true type, columns are the guess", id: "Baris = jenis sebenarnya, kolom = tebakan" },
   ],
   "/trust": [
     { target: "findings", en: "What we found in the data", id: "Temuan pada data" },
@@ -31,8 +30,8 @@ export const TOUR: Record<string, TourStep[]> = {
     { target: "pitfalls", en: "Common pitfalls", id: "Jebakan umum" },
   ],
   "/check": [
-    { target: "drop", en: "Drop your CSV here", id: "Letakkan CSV Anda di sini" },
-    { target: "samples", en: "No data yet? Use a sample", id: "Belum punya data? Pakai sampel" },
-    { target: "progress", en: "Eight checks run in order", id: "Delapan cek berjalan berurutan" },
+    { target: "check-drop", en: "Drop your CSV here", id: "Letakkan CSV Anda di sini" },
+    { target: "check-samples", en: "No data yet? Use a sample", id: "Belum punya data? Pakai sampel" },
+    { target: "check-progress", en: "Eight checks run in order", id: "Delapan cek berjalan berurutan" },
   ],
 };
