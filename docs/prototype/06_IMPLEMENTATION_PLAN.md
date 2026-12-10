@@ -252,7 +252,7 @@ def test_meta(db):
 
 **Files:**
 - Create: `dashboard/pipeline/zoo_import.py`, `dashboard/pipeline/tests/test_zoo_import.py`
-- Modify: `dashboard/pipeline/results_import.py` (kolom `source`), `dashboard/pipeline/build.py`, `dashboard/pipeline/paths.py` (`ZOO = REPO / "results" / "model_zoo"`), `dashboard/pipeline/tests/test_results_import.py`, `dashboard/api/app/routers/evidence.py`, `dashboard/api/app/routers/meta.py`, `dashboard/api/app/routers/readiness.py` dan router lain yang membaca `runs`/`run_summary` (filter `source='paper'`), `dashboard/api/app/schemas.py`, `dashboard/api/tests/test_meta.py`, `dashboard/api/tests/test_evidence_api.py`, `dashboard/artifacts/nidd.db`
+- Modify: `dashboard/pipeline/results_import.py` (kolom `source`), `dashboard/pipeline/build.py`, `dashboard/pipeline/paths.py` (`ZOO = REPO / "results" / "model_zoo"`), `dashboard/pipeline/tests/test_results_import.py`, `dashboard/api/app/routers/evidence.py`, `dashboard/api/app/routers/meta.py`, `dashboard/api/app/routers/readiness.py` dan router lain yang membaca `runs`/`run_summary` (filter `source='paper'`), `dashboard/api/app/schemas.py`, `dashboard/api/tests/test_meta.py`, `dashboard/api/tests/test_evidence_api.py`, `dashboard/artifacts/nidd.db`, `dashboard/api/app/routers/models.py` (`_WEAK`), `dashboard/web/app/evidence/evidence-view.tsx`, `dashboard/web/app/models/[id]/model-view.tsx`, `dashboard/web/e2e/pages.spec.ts`
 
 **Interfaces:**
 - Produces: `zoo_import.import_zoo(con, zoo_dir: Path) -> int` (jumlah run zoo). Aturan di 05 §2.2 "Model zoo".
@@ -264,6 +264,9 @@ def test_meta(db):
   - Run zoo `B|F2|P3b|0|ens|9c` ada; `macro_f1` sama dengan baris di `results/model_zoo/` (toleransi 1e-9).
   - `/meta` `counts.runs` = 243, `counts.zoo_runs` > 1000; `/evidence/configs` default hanya `paper`; `?source=zoo` memuat model `resnet`; `/evidence/runs/<key zoo>` jalan.
   - `test_parity.py` dan `test_readiness_api.py` tidak berubah dan tetap hijau.
+  - `RunSummary` memuat `min_det:{cls, det}` (kelas Benign tidak dihitung); e2e: kolom E-C "Deteksi terendah" menampilkan nama kelas.
+  - `/models/{id}` `weaknesses` memuat butir *evasion* TTL/port dan butir "skor per flow baru ada setelah flow selesai" (03 §3.7); butir statis di `model-view.tsx` dihapus.
+  - Chip filter sumber di Bukti (`Paper` default, `Model zoo`, `Semua`) mengikuti `?source=`; e2e: `?source=zoo` menampilkan baris `resnet`.
 - [ ] **Step 2: Jalankan.** Expected: FAIL.
 - [ ] **Step 3: Implementasikan.** Baca hanya `results_*.jsonl`; urutan file diurutkan, key ganda pakai yang terakhir. `run_class` dan `run_summary_class` ikut diisi untuk run zoo. Tanpa `confusions`/`synflood` zoo (cukup `null`).
 - [ ] **Step 4: Bangun penuh** `python -m pipeline.build`, lalu `python -m pytest pipeline/tests api/tests -q`. Expected: lulus.
