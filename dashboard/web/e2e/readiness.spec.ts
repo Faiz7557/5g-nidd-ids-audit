@@ -30,7 +30,9 @@ test("changing the configuration is fast and does not refetch", async ({ page })
   const t0 = Date.now();
   await page.getByRole("radio", { name: /tanpa TTL/i }).click();
   await expect(page.getByTestId("verdict")).toContainText("Validasi dulu");
-  expect(Date.now() - t0).toBeLessThan(300);
+  const ms = Date.now() - t0;
+  console.log(`NFR-02 switch ms: ${ms}`);
+  expect(ms).toBeLessThan(300);
   expect(calls).toBe(0);
 });
 

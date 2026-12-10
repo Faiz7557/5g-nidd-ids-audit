@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 // /_dev pages return 404 in production builds by design.
-test.skip(!!process.env.E2E_PROD, "dev-only component gallery");
+const gallery = process.env.E2E_PROD ? test.skip : test;
 
-test("status chips have icon and word", async ({ page }) => {
+gallery("status chips have icon and word", async ({ page }) => {
   await page.goto("/_dev/components");
   const chips = page.getByTestId("status-chip");
   await expect(chips.first()).toBeVisible();
@@ -17,7 +17,7 @@ test("status chips have icon and word", async ({ page }) => {
   expect(kinds.size).toBe(10);
 });
 
-test("charts render a canvas and a screen-reader table", async ({ page }) => {
+gallery("charts render a canvas and a screen-reader table", async ({ page }) => {
   await page.goto("/_dev/components");
   const charts = page.getByTestId("echart");
   await expect(charts.first().locator("canvas")).toBeVisible();
@@ -25,7 +25,7 @@ test("charts render a canvas and a screen-reader table", async ({ page }) => {
   await expect(page.locator("table.sr-only").first()).toBeAttached();
 });
 
-test("segmented control moves with arrow keys and skips disabled", async ({ page }) => {
+gallery("segmented control moves with arrow keys and skips disabled", async ({ page }) => {
   await page.goto("/_dev/components");
   const b = page.getByRole("radio", { name: "B" });
   await b.focus();
@@ -85,8 +85,8 @@ test.describe("evidence and model cards", () => {
 
   test("model card names evasion under known weaknesses", async ({ page, request }) => {
     const list = await (await request.get(`${api}/models`)).json();
-    test.skip(!list.length, "/models is empty");
-    await page.goto(`/models/${list[0].id}`);
+    expect(list.map((m: { id: string }) => m.id)).toContain("xgb-F3-bs2");
+    await page.goto("/models/xgb-F3-bs2");
     const sec = page.locator("#weaknesses");
     await expect(sec.getByRole("heading")).toContainText(/Kelemahan yang diketahui|Known weaknesses/);
     await expect(sec).toContainText(/evasion/i);

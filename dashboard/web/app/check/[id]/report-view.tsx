@@ -68,6 +68,7 @@ export function ReportView({ id }: { id: string }) {
       dead = true;
       clearTimeout(timer);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- lang only picks the error text; a language switch must not restart polling
   }, [id]);
 
   const download = () => {

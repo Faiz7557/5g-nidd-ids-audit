@@ -23,7 +23,8 @@ const web = prod
 export default defineConfig({
   testDir: "./e2e",
   timeout: 45_000,
-  use: { baseURL: `http://localhost:${webPort}` },
+  // A service worker (prod build) would hide /health from page.route, which wake.spec fakes.
+  use: { baseURL: `http://localhost:${webPort}`, serviceWorkers: "block" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     {

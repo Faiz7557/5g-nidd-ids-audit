@@ -1,28 +1,36 @@
 import { expect, test } from "@playwright/test";
 
-// M1 routes need the API. M2 routes are not built yet.
 test.skip(!process.env.E2E_API, "needs the Python API (E2E_API=1)");
 
 const m1 = ["/", "/illusion?mode=cards", "/trust"];
-const m2 = ["/replay", "/evidence", "/check", "/models"];
+const routes = [
+  ...m1,
+  "/replay",
+  "/evidence",
+  `/evidence/${encodeURIComponent("B|F2|P3b|0|xgb|9c")}`,
+  "/models/xgb-F3-bs2",
+  "/check",
+];
 
-for (const r of m1) {
+for (const r of routes) {
   test(`one h1 and lang attr: ${r}`, async ({ page }) => {
     await page.goto(r);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("html")).toHaveAttribute("lang", /^(id|en)$/);
   });
 }
-for (const r of m2) {
-  test(`one h1 and lang attr: ${r}`, async ({ page }) => {
-    test.fixme(true, "M2: route not built yet");
-    await page.goto(r);
-  });
-}
+
+test("one h1 and lang attr: /check/<id>", async ({ page }) => {
+  await page.goto("/check");
+  await page.getByRole("button", { name: /Coba sampel BS1|Try sample BS1/ }).click();
+  await expect(page).toHaveURL(/\/check\/[0-9a-f-]{36}$/);
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("lang", /^(id|en)$/);
+});
 
 test("no horizontal scroll at 375 px", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "375 px check runs in the mobile project");
-  for (const r of m1) {
+  for (const r of routes) {
     await page.goto(r);
     await page.locator("h1").waitFor();
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
